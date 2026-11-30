@@ -20,7 +20,8 @@ function drawExport() {
   const box = $("expSet"); box.textContent = "";
   if (!WIN) { drawRecord(box); return; }
   if (!ENC) { box.appendChild(el("div", "empty", "Looking at what this PC can encode…")); return; }
-  if (!ENC.ok) { box.appendChild(el("div", "empty", ENC.error || "The video engine didn't start.")); return; }
+  if (!ENC.ok) { box.appendChild(el("div", "empty", ENC.error || "The video engine didn't start."));
+    const g = el("button", "small", "Go to Settings → Tools"); g.type = "button"; g.style.marginTop = "8px"; g.onclick = () => window.agNeedTool ? agNeedTool("Exporting", "ffmpeg", "ffmpeg") : agTab("set"); box.appendChild(g); return; }
   const F = ENC.formats, f = F[X.format] || F["mp4-h264"], has = (n) => ENC.have.includes(n);
   const gpuFor = (v) => (v ? ENC.gpu.find((n) => n.startsWith(v + "_")) : "");
   xfield(box, "Format", X.format, Object.keys(F).map((k) => [k, F[k].name, F[k].v === "av1" && !gpuFor("av1") && !has("libsvtav1") && !has("libaom-av1")]), (v) => { X.format = v; }, f.note);
@@ -143,11 +144,18 @@ async function finishRecord(blob, ext) {
 }
 
 /* ---- start ---- */
-function expShown() { drawExport(); if (WIN) window.ed.queueState().then(takeQ); }
+// what this PC can encode: asked again when ffmpeg changes (Settings → Tools: Get it, Use another file…, Forget my
+// choice, Check again) and when the Export tab opens without a working ffmpeg, so it's found without a restart
+function loadEnc() { return window.ed.encoders().then((e) => { ENC = e; if (!$("exp").hidden) drawExport(); alog("encoders: " + (e.ok ? (e.gpu.length ? e.gpu.join(",") : "processor only") : "ffmpeg failed")); }); }
+window.expRetools = () => { if (!WIN) return; ENC = null; if (!$("exp").hidden) drawExport(); loadEnc(); };
+function expShown() {
+  if (WIN && ENC && !ENC.ok) window.expRetools(); drawExport(); if (WIN) window.ed.queueState().then(takeQ);
+  if (WIN && window.needsFf) window.needsFf("Exporting");          // no ffmpeg: says so right away, with the way to Settings → Tools
+}
 function expChanged() { if (!$("exp").hidden) drawExport(); }
 window.expShown = expShown; window.expChanged = expChanged;
 if (WIN) {
-  window.ed.encoders().then((e) => { ENC = e; if (!$("exp").hidden) drawExport(); alog("encoders: " + (e.ok ? (e.gpu.length ? e.gpu.join(",") : "processor only") : "ffmpeg failed")); });
+  loadEnc();
   window.ed.onQueue(takeQ);
   $("qStart").onclick = async () => takeQ(await window.ed.queueStart());
   $("qClear").onclick = async () => takeQ(await window.ed.queueClear());

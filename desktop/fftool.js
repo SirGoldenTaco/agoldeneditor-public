@@ -32,15 +32,16 @@ async function newest() {
   if (!a) throw new Error("BtbN's newest release has no ffmpeg for Windows.");
   const sha = /^sha256:([0-9a-f]{64})$/i.exec(a.digest || "");
   if (!sha) throw new Error("GitHub gives no SHA-256 for that file, so it can't be checked: it isn't downloaded.");
-  return { url: a.browser_download_url, file: a.name, size: a.size, version: (/(\d+(?:\.\d+)+)/.exec(a.name) || [, ""])[1], host: "github.com/BtbN/FFmpeg-Builds", sha256: sha[1].toLowerCase(), folder: path.basename(path.join(app.getPath("downloads"), app.getName() + " tools")) };
+  return { url: a.browser_download_url, file: a.name, size: a.size, version: (/(\d+(?:\.\d+)+)/.exec(a.name) || [, ""])[1], host: "github.com/BtbN/FFmpeg-Builds", sha256: sha[1].toLowerCase(), folder: "the aGolden tools folder (" + path.dirname(toolsDir()) + ")" };
 }
+setImmediate(() => { try { fs.rmdirSync(path.join(app.getPath("downloads"), app.getName() + " tools")); } catch {} });      // the old download folder in Downloads, if it was left empty
 let busy = false;
 async function get(e) {
   if (!WIN) return { ok: false, error: "Not available here." };
   if (busy) return { ok: false, error: "Already downloading." };
   busy = true;
   const say = (pct, msg) => { try { e.sender.send("ff-progress", pct, msg); } catch {} };
-  const dir = path.join(app.getPath("downloads"), app.getName() + " tools"); let part = "";
+  const dir = path.join(path.dirname(toolsDir()), ".downloads"); let part = "";      // inside the shared tools folder, never in Downloads
   try {
     const info = await newest(); fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, info.file); part = file + ".part";

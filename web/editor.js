@@ -119,13 +119,25 @@ async function needProxy(m) {
 }
 if (WIN) window.ed.onProxy((id, pct) => { const m = MEDIA.get(id); if (m) { m.proxying = Math.max(1, pct); drawBin(); } });
 
+/** Before something that needs ffmpeg starts (on a computer): is it here? If not, the pop-up (Go to Settings → Tools /
+    Not now) and nothing starts. */
+async function needsFf(feature) {
+  if (!WIN || !window.native || !window.native.ffStatus) return true;
+  let s = null; try { s = await window.native.ffStatus(); } catch (e) { return true; }
+  if (!s || s.path) return true;
+  if (window.agNeedTool) await window.agNeedTool(feature, "ffmpeg", "ffmpeg"); else toast("Needs ffmpeg: Settings → Tools.", 7000);
+  return false;
+}
+window.needsFf = needsFf;
+window.agGoSettings = () => agTab("set");         // the pop-up's "Go to Settings → Tools"
 async function importMedia() {
+  if (WIN && !(await needsFf("Adding videos, pictures and sound"))) return;
   if (WIN) { const list = await window.ed.importMedia(); (list || []).forEach(addMedia); relink(); return; }
   $("pick").click();
 }
 $("pick").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
-function addFiles(files) {
-  if (WIN) { const paths = files.map((f) => window.ed.pathOf(f)).filter(Boolean); if (paths.length) window.ed.addPaths(paths).then((l) => { (l || []).forEach(addMedia); relink(); }); return; }
+async function addFiles(files) {
+  if (WIN) { const paths = files.map((f) => window.ed.pathOf(f)).filter(Boolean); if (paths.length && !(await needsFf("Adding videos, pictures and sound"))) return; if (paths.length) window.ed.addPaths(paths).then((l) => { (l || []).forEach(addMedia); relink(); }); return; }
   for (const f of files) {
     const kind = /^video\//.test(f.type) || /\.(mp4|mov|mkv|webm|m4v)$/i.test(f.name) ? "video" : /^audio\//.test(f.type) || /\.(mp3|wav|m4a|flac|ogg|opus)$/i.test(f.name) ? "audio" : /^image\//.test(f.type) ? "image" : "";
     if (!kind) { toast(f.name + " isn't a video, picture or sound file."); continue; }
@@ -943,6 +955,8 @@ else {
 async function ffDraw() {
   if (!WIN || !window.native || !window.native.ffStatus) return;
   const s = await window.native.ffStatus(); $("toolsCard").hidden = false; $("ffBar").hidden = !!s.path;
+  // ffmpeg found now, gone, or another one chosen: the Export tab asks again what it can encode
+  if (ffDraw.had !== undefined && ffDraw.had !== (s.path || "") && window.expRetools) window.expRetools(); ffDraw.had = s.path || "";
   const where = { chosen: "Your choice: ", own: "Got with Get it: ", installed: "Found: ", path: "Found (PATH): " }[s.how] || "Found: ";
   $("ffState").textContent = s.path ? (s.bundled ? "Comes with the app." : where + s.path) : "Not found on this computer." + (s.apt ? " Install it with: " + s.apt : "") + (s.looked && s.looked.length ? " Looked in: " + s.looked.join(" · ") : "");
   const a = $("ffActs"); a.textContent = "";
@@ -965,13 +979,15 @@ async function ffGet(btn) {
   btn.disabled = true; $("ffState").textContent = "Finding its newest official download…";
   const i = await window.native.ffInfo();
   if (!i || !i.ok) { $("ffState").textContent = "Couldn't find its download: " + ((i && i.error) || "no answer") + " Its website has it."; btn.disabled = false; return; }
-  if (!(await ffAsk("ffmpeg " + i.version + ": this downloads " + i.file + " (" + (i.size ? Math.round(i.size / 1048576) + " MB" : "size unknown") + ") from " + i.host + " (BtbN's builds, GPL), into Downloads/" + i.folder + ". It's checked against the SHA-256 GitHub gives for it, then ffmpeg is unpacked into the aGolden tools folder (shared by every aGolden app on this computer) (nothing is installed in Windows)."))) { ffDraw(); btn.disabled = false; return; }
+  if (!(await ffAsk("ffmpeg " + i.version + ": this downloads " + i.file + " (" + (i.size ? Math.round(i.size / 1048576) + " MB" : "size unknown") + ") from " + i.host + " (BtbN's builds, GPL), into " + (i.folder || "the aGolden tools folder") + ". It's checked against the SHA-256 GitHub gives for it, then ffmpeg is unpacked into the aGolden tools folder (shared by every aGolden app on this computer) (nothing is installed in Windows)."))) { ffDraw(); btn.disabled = false; return; }
   const off = window.native.onFfProgress((pct, msg) => { $("ffState").textContent = msg + (pct ? " " + pct + "%" : ""); });
   try { const r = await window.native.ffGet(); if (!r || !r.ok) $("ffState").textContent = "It didn't work: " + ((r && r.error) || "no answer"); else { toast("ffmpeg is ready."); ffDraw(); } }
   finally { off(); btn.disabled = false; }
 }
 $("ffGo").onclick = () => { agTab("set"); $("toolsCard").scrollIntoView({ block: "center" }); };
 ffDraw();
+// back to the app (ffmpeg added outside it): looked at again, and the Export tab with it
+{ let last = 0; window.addEventListener("focus", () => { if (Date.now() - last < 3000) return; last = Date.now(); ffDraw(); }); }
 async function saveDraft() { const j = JSON.stringify({ file: projFile, name: projName, data: serial() }); if (WIN) await window.ed.draftSave(j); else store.set("ed-draft", j); }
 setInterval(() => { if (OPT.autosave && dirty && allClips().length) saveDraft(); }, 20000);
 async function offerDraft() {

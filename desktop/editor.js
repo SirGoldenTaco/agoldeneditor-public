@@ -38,8 +38,9 @@ function run(args, opt) {          // -> Promise<{ code, out, err }>
 let encoders = null;
 /** The encoders this ffmpeg has, with the graphics-card ones tried for real (a card that isn't there fails in a blink). */
 async function findEncoders() {
-  if (encoders && encoders.ok) return encoders;
-  if (!hasFf()) return { have: {}, ok: false, error: NEED_FF };
+  const now = require("./fftool").find();
+  if (encoders && encoders.ok && encoders.ff === now) return encoders;          // the same ffmpeg as last time (another one chosen: asked again)
+  if (!now) return { have: {}, ok: false, error: NEED_FF };
   const have = {}, r = await run(["-hide_banner", "-encoders"], { ms: 15000 });
   if (r.code !== 0) { log("ffmpeg didn't start: " + (r.err || "").slice(0, 200)); return (encoders = { have: {}, ok: false, error: "The video engine (ffmpeg) didn't start." }); }
   for (const m of r.out.matchAll(/^\s*[VAS][.\w]{5}\s+(\S+)/gm)) have[m[1]] = true;
@@ -50,7 +51,7 @@ async function findEncoders() {
   }));
   const gpu = hw.filter((n) => have[n]);
   log("encoders: " + (gpu.length ? gpu.join(", ") : "no graphics-card encoder") + (have.libx264 ? ", x264" : "") + (have.libx265 ? ", x265" : "") + (have.libsvtav1 ? ", svt-av1" : ""));
-  return (encoders = { have, ok: true, gpu });
+  return (encoders = { have, ok: true, gpu, ff: now });
 }
 
 /* ---- media ---- */
@@ -126,7 +127,10 @@ let keepRecent = false;           // Settings → Remember my recent projects
 function loadCfg() { try { const j = JSON.parse(fs.readFileSync(cfgFile(), "utf8")); if (j.outDir && fs.existsSync(j.outDir)) outDir = j.outDir; if (typeof j.keepRecent === "boolean") keepRecent = j.keepRecent; if (Array.isArray(j.recent)) recent = j.recent.filter((x) => typeof x === "string").slice(0, 10); } catch {} }
 function saveCfg() { try { fs.writeFileSync(cfgFile(), JSON.stringify({ outDir, recent, keepRecent })); } catch {} }
 function remember(p) { if (!keepRecent) return; recent = [p].concat(recent.filter((x) => x.toLowerCase() !== p.toLowerCase())).slice(0, 10); saveCfg(); }
-const outFolder = () => outDir || path.join(app.getPath("videos"), NAME);
+/* Files you make go to Documents\<the app's name> unless you chose a folder. A folder this app used before (another
+   default) stays in use while it holds files, so an update never moves them by itself. */
+const docsDefault = (name, before) => { const def = path.join(app.getPath("documents"), name); if (before && before !== def) { try { if (require("fs").readdirSync(before).length) return before; } catch {} } return def; };
+const outFolder = () => outDir || docsDefault(NAME, path.join(app.getPath("videos"), NAME));
 function freeName(dir, base, ext) { base = String(base || "export").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "export"; let p = path.join(dir, base + "." + ext), i = 2; while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++}).${ext}`); return p; }
 const jpub = (j) => ({ id: j.id, name: j.name, kind: j.kind, status: j.status, pct: j.pct, speed: j.speed, eta: j.eta, error: j.error, out: j.out ? path.basename(j.out) : "", format: j.formatName, used: j.used, size: j.size || 0, took: j.took || 0 });
 const qstate = () => ({ jobs: jobs.map(jpub), running: !!running, folder: outFolder(), log: notes.splice(0) });

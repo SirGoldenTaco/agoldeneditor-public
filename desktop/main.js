@@ -46,7 +46,7 @@ function createWindow() {
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   // The app never leaves its own page: a dropped file or a link must not replace it
-  win.webContents.on("will-navigate", (e, url) => {
+  win.webContents.on("will-navigate", (e, url) => { if (String(url).split("#")[0] === String(win.webContents.getURL()).split("#")[0]) return;      // the page reloading itself (a new language): allowed
     e.preventDefault();
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });

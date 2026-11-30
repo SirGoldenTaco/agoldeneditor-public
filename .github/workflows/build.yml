@@ -32,6 +32,7 @@ jobs:
           node -e "require('fs').writeFileSync('update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
           npm pkg set version="1.${{ github.run_number }}.0"
           npm install --no-audit --no-fund
+          if [ -f helper/AgHelper.cs ]; then node helper/build.js; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
           npm run dist
           cp dist/aGoldenEditor.exe ../aGoldenEditor.exe
 

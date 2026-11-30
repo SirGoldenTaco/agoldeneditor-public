@@ -16,6 +16,7 @@
     "electron-builder": "26.18.1"
   },
   "build": {
+    "afterPack": "./ag-afterpack.js",
     "appId": "ca.sirgoldentaco.agoldeneditor.public",
     "productName": "aGoldenEditor",
     "files": [
@@ -23,6 +24,8 @@
       "main.js",
       "preload.js",
       "tray.js",
+      "danger.js",
+      "i18n-main.js",
       "savedir.js",
       "editor.js",
       "fftool.js",

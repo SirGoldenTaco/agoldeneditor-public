@@ -22,6 +22,10 @@ A video editor with a timeline, and an export queue. For Windows and Linux.
 
 <sub>The screenshots are the app's own interface made from this code (the small *Web* label next to its name is the preview mode they were taken in). Paths shown are made up (`C:\Users\You\…`).</sub>
 
+## First start
+
+The first time you open it (and once after an update), a short **Start setup** goes through every setting, one screen at a time. Nothing changes unless you change it; **Skip the start setup** leaves everything as it is, and Settings → Start setup → **Run the start setup again** shows it again. **Ask before quitting** (Settings, off) makes the X and Quit ask first.
+
 ## Install
 
 Download the newest file from [Releases](https://github.com/SirGoldenTaco/agoldeneditor-public/releases):
@@ -91,7 +95,11 @@ Until ffmpeg is there, the app says so (adding files and exporting need it).
 
 ## Removing it
 
-**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe`, then `%APPDATA%\aGoldenEditor` and, if you want, your files in `Downloads\aGoldenEditor`. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them). If you turned on *Start with Windows*, turn it off first.
+**From the app:** Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more and shows what will be deleted; nothing happens unless you say Yes. **Reset the app** deletes its settings and opens it again; **Uninstall** removes the app's own file (or, in an unzipped copy, only the files on its own list that are still exactly as built: same name, size and SHA-256), its Start menu shortcuts and starting with Windows; **Uninstall and delete its settings** does both. Folders go only if nothing else is left in them. One plain, visible command window does what only works once the app has closed. Files you saved with it always stay.
+
+**By hand:**
+
+**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe`, then `%APPDATA%\aGoldenEditor` and, if you want, your files in `Documents\aGoldenEditor`. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them). If you turned on *Start with Windows*, turn it off first.
 
 **Linux:** Close it and delete `aGoldenEditor.AppImage`, then `~/.config/aGoldenEditor` and, if you want, `~/.local/share/aGolden tools`.
 
