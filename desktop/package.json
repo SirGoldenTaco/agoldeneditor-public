@@ -1,0 +1,70 @@
+{
+  "name": "agoldeneditor",
+  "productName": "aGoldenEditor",
+  "version": "1.0.0",
+  "description": "aGoldenEditor: a video editor with a timeline, and an encoder queue for exports",
+  "author": "SirGoldenTaco",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "ca.sirgoldentaco.agoldeneditor.public",
+    "productName": "aGoldenEditor",
+    "files": [
+      "single.js",
+      "main.js",
+      "preload.js",
+      "tray.js",
+      "savedir.js",
+      "editor.js",
+      "fftool.js",
+      "toolfind.js",
+      "render.js",
+      "icon.png",
+      "update-config.json",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "aGoldenEditor.exe",
+      "unpackDirName": "aGoldenEditor"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "AudioVideo",
+      "artifactName": "aGoldenEditor.AppImage",
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "desktopName": "aGoldenEditor.desktop"
+}

@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>aGoldenEditor</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="editor.css">
+<style>
+  /* scroll bars in the app's colours */
+  *{scrollbar-width:thin;scrollbar-color:rgba(227,179,65,.5) transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(227,179,65,.45);border-radius:8px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(227,179,65,.8);background-clip:padding-box;border:2px solid transparent}::-webkit-scrollbar-track{background:transparent}
+
+/* the tab bar under the top row, Settings last: the same in every aGolden app */
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+.tabs button{flex:1;background:var(--card,#1e2127);color:var(--dim,#9aa1ad);border:1px solid var(--line,#2c3038);border-radius:8px;font:inherit;font-weight:600;padding:10px 6px;cursor:pointer}
+.tabs button.on{background:var(--gold,#e3b341);color:var(--gold-ink,#1b1503);border-color:var(--gold,#e3b341)}
+body.ag-set #tab-set ~ *:not(script):not(style):not(dialog):not([data-agkeep]):not(.agts-toast):not(.agname):not(#agname):not(#upd):not(.ptr):not(#toast):not(.toast){display:none!important}
+#tab-set[hidden]{display:none!important}
+#tab-set #textsize-slot .agts{margin:14px auto 6px}
+/* switches in Settings look the same in every aGolden app (a plain tick box is drawn as the same gold switch) */
+#tab-set input[type=checkbox]:not(.tg input){appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line,#2c3038);border:0;position:relative;flex:none;cursor:pointer;transition:background .15s;margin:0 8px 0 0;vertical-align:middle;padding:0}
+#tab-set input[type=checkbox]:not(.tg input)::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim,#9aa1ad);transition:transform .15s,background .15s}
+#tab-set input[type=checkbox]:not(.tg input):checked{background:rgba(227,179,65,.35)}
+#tab-set input[type=checkbox]:not(.tg input):checked::after{transform:translateX(18px);background:var(--gold,#e3b341)}
+#tab-set label:has(> input[type=checkbox]){display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+</style>
+<script>/* AMOLED: on a phone the dark background becomes pure black (those pixels switch off) */if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("amoled")</script><style>html.amoled{--bg:#000;--card:#0c0d10;--card2:#15171b}html.amoled,html.amoled body{background-color:#000}</style>
+<!-- aGolden UI standard: the same settings rows, section headings, inner-screen Back and Display card in every aGolden app. Same block in every app. -->
+<style id="ag-std">
+.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold,#e3b341);margin:16px 2px 6px}
+.card>.sec:first-child{margin-top:0}
+h2{color:var(--gold,#e3b341)}
+.ag-row{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.ag-row .ag-t{flex:1;min-width:180px;font-size:15px}
+.ag-row .ag-t small{display:block;color:var(--dim,#9aa1ad);font-size:12.5px;margin-top:2px}
+/* on/off rows written as <label class="toggle"><input type=checkbox> text <span class="dim">detail</span></label> look like the rows above: text on the left, switch on the right */
+label.toggle{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;gap:0 12px!important;margin:0!important;padding:10px 0!important;border-bottom:1px solid var(--line,#2c3038);font-size:15px;color:var(--text,#eceef2);cursor:pointer}
+label.toggle:last-child{border-bottom:0}
+label.toggle>input[type=checkbox]{grid-column:2!important;grid-row:1/span 4!important;-webkit-appearance:none!important;appearance:none!important;width:46px!important;height:26px!important;border-radius:999px;background:#2c3038;position:relative;margin:0!important;cursor:pointer;transition:background .15s;flex:0 0 auto;accent-color:auto}
+label.toggle>input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9aa1ad;transition:transform .15s,background .15s}
+label.toggle>input[type=checkbox]:checked{background:rgba(227,179,65,.35)}
+label.toggle>input[type=checkbox]:checked::after{transform:translateX(20px)!important;background:var(--gold,#e3b341)}
+label.toggle>input[type=checkbox]:disabled{opacity:.45;cursor:default}
+label.toggle>.dim,label.toggle>small{grid-column:1;display:block;font-size:12.5px;color:var(--dim,#9aa1ad);margin-top:2px}
+/* an inner screen: "← Back" on the left, its name beside it */
+.subhead{display:flex;align-items:center;gap:10px;margin:0 0 12px;min-width:0}
+.subhead>b,.subhead>.t{flex:1;min-width:0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the Display card in Settings */
+#textsize-slot .agts{margin:0!important;padding:6px 10px}
+#textsize-slot .agts>span:first-child{display:none}
+#textsize-slot .agts{background:transparent!important;border-color:var(--line,#2c3038)!important}
+#textsize-slot .agts .v{color:var(--text,var(--fg,#eceef2))!important}
+/* Themes: Settings → Display → Theme (Dark, Light, AMOLED). The same variables in every aGolden app. */
+html[data-agtheme=light]:not(.ag-own){color-scheme:light;--bg:#f3f4f6;--card:#ffffff;--card2:#eceef2;--line:#d3d8df;--text:#1b1f25;--fg:#1b1f25;--dim:#5b6370;--muted:#5b6370;--gold:#8c6400;--gold2:#a87a0e;--gold-ink:#ffffff;--ink:#ffffff;--bad:#c22b2b;--good:#1a7f37;--ok:#1a7f37;--warn:#8a5a00;--surface:#ffffff;--panel:#ffffff;--panel2:#eceef2;--well:#f7f8fa}
+html[data-agtheme=dark]:not(.ag-own),html[data-agtheme=amoled]:not(.ag-own){color-scheme:dark}
+html[data-agtheme=amoled]:not(.ag-own){--bg:#000;--card:#0c0d10;--card2:#15171b;--line:#24282f;--surface:#0c0d10;--panel:#0c0d10;--panel2:#15171b;--well:#000}
+html[data-agtheme],html[data-agtheme] body{background-color:var(--bg)}
+html[data-agtheme=light] body{color:var(--text,var(--fg))}
+html[data-agtheme=light]:not(.ag-own) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),html[data-agtheme=light]:not(.ag-own) select,html[data-agtheme=light]:not(.ag-own) textarea{background-color:#fff!important;color:#1b1f25!important;border-color:#c9ced6!important}
+html[data-agtheme=light] label.toggle>input[type=checkbox]{background:#c9ced6}
+html[data-agtheme=light] label.toggle>input[type=checkbox]::after{background:#fff;box-shadow:0 1px 2px #0003}
+html[data-agtheme=light] label.toggle>input[type=checkbox]:checked{background:rgba(140,100,0,.35)}
+html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
+.agth{display:inline-flex;border:1px solid var(--line,#2c3038);border-radius:8px;overflow:hidden;flex:0 0 auto}
+.agth>button{background:transparent!important;color:var(--text,var(--fg,#eceef2))!important;border:0!important;border-radius:0!important;margin:0!important;padding:7px 13px!important;font:inherit;font-size:14px!important;font-weight:600;cursor:pointer;min-width:0;width:auto!important;box-shadow:none!important}
+.agth>button+button{border-left:1px solid var(--line,#2c3038)!important}
+.agth>button.on{background:var(--gold,var(--accent,#e3b341))!important;color:var(--gold-ink,var(--ink,var(--on-accent,#1b1503)))!important}
+</style>
+<script id="ag-std-js">
+/* Back, the same in every aGolden app (the phone's Back button, the Esc key): close the inner screen that's open,
+ * otherwise go to the first tab, otherwise leave the app (the phone does that when this answers false). */
+(function () {
+  function seen(e) { return !!(e && e.offsetParent !== null && !e.disabled); }
+  function backBtn() { var b = document.querySelectorAll("[data-back]"); for (var i = b.length - 1; i >= 0; i--) if (seen(b[i])) return b[i]; return null; }
+  window.agBack = function () {
+    var own = [window.__agBack, window.__agcBack, window.__agmBack];
+    for (var i = 0; i < own.length; i++) if (typeof own[i] === "function") { try { if (own[i]()) return true; } catch (e) {} }
+    var b = backBtn(); if (b) { b.click(); return true; }
+    var tabs = [].filter.call(document.querySelectorAll("#tabs>button, #agTabs>button, .tabs>button, nav.tabs>button, #tabs>[data-tab]"), seen);
+    if (tabs.length > 1) {
+      var on = tabs.filter(function (t) { return t.classList.contains("on") || t.classList.contains("active") || t.getAttribute("aria-selected") === "true"; })[0];
+      if (on && on !== tabs[0]) { tabs[0].click(); return true; }
+    }
+    return false;
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) && t.value) return;
+    var b = backBtn(); if (b) { e.preventDefault(); b.click(); }
+  });
+})();
+/* Theme: Dark, Light or AMOLED (pure black, for phone screens). Phones start on AMOLED, PCs on Dark. */
+(function () {
+  var KEY = "agolden-theme", NAMES = { dark: "Dark", light: "Light", amoled: "AMOLED" };
+  var phone = /Android/i.test(navigator.userAgent);
+  function get() { var t = ""; try { t = localStorage.getItem(KEY) || ""; } catch (e) {} return NAMES[t] ? t : (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); }
+  function apply(t) {
+    var h = document.documentElement;
+    h.setAttribute("data-agtheme", t);
+    h.classList.toggle("amoled", t === "amoled");
+    if (h.classList.contains("ag-own")) h.setAttribute("data-theme", t === "light" ? "light" : "dark");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#f3f4f6" : t === "amoled" ? "#000000" : "#14161a");
+    var b = document.querySelectorAll(".agth>button"); for (var i = 0; i < b.length; i++) b[i].classList.toggle("on", b[i].getAttribute("data-t") === t);
+    bars(t);
+  }
+  /* on Android the phone's status and navigation bars take the page's background, with dark or light icons to match */
+  function bars(t) {
+    if (!window.agAndroid || !agAndroid.theme) return;
+    var go = function () { try { agAndroid.theme(t + "|" + getComputedStyle(document.body).backgroundColor); } catch (e) {} };
+    if (document.body) setTimeout(go, 0); else document.addEventListener("DOMContentLoaded", go);
+  }
+  window.agTheme = { get: get, set: function (t) { if (!NAMES[t]) return; try { localStorage.setItem(KEY, t); } catch (e) {} apply(t); } };
+  apply(get());
+  function picker() {
+    var g = document.createElement("div"); g.className = "agth"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "Theme");
+    ["dark", "light", "amoled"].forEach(function (t) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = NAMES[t]; b.setAttribute("data-t", t);
+      if (t === get()) b.className = "on";
+      b.onclick = function () { agTheme.set(t); }; g.appendChild(b);
+    });
+    return g;
+  }
+  /* the Theme row goes right under the Text size row of the Settings page (built now or later by the app) */
+  function mount() {
+    if (document.getElementById("ag-theme")) return;
+    var own = document.getElementById("theme-slot");
+    if (own) { var w = picker(); w.id = "ag-theme"; own.appendChild(w); return; }
+    var slot = document.getElementById("textsize-slot"); if (!slot || !slot.parentNode) return;
+    var row = slot.parentNode; if (!row.classList.contains("ag-row") && !row.classList.contains("setrow")) return;
+    var r = document.createElement(row.tagName); r.className = row.className; r.id = "ag-theme";
+    if (row.classList.contains("ag-row")) { var t = document.createElement("div"); t.className = "ag-t"; t.innerHTML = "Theme<small>AMOLED is pure black: on a phone screen those pixels switch off.</small>"; r.appendChild(t); }
+    else { var s = document.createElement("span"); s.textContent = /^fr/i.test(document.documentElement.lang || "") ? "Thème" : "Theme"; r.appendChild(s); }
+    r.appendChild(picker()); row.parentNode.insertBefore(r, row.nextSibling);
+  }
+  function watch() { mount(); try { new MutationObserver(mount).observe(document.body, { childList: true, subtree: true }); } catch (e) {} }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
+})();
+</script>
+</head>
+<body>
+<div id="upd"></div>
+<h1><span>a<b>Golden</b>Editor</span><span class="who" id="who"></span></h1>
+<div class="tabs" id="agTabs"><button type="button" data-t="edit" class="on">Edit</button><button type="button" data-t="exp">Export</button><button type="button" data-t="set">Settings</button></div>
+<section id="tab-set" hidden>
+<div class="card" id="setCard" style="margin-bottom:10px">
+  <div class="sec">Timeline</div>
+  <label class="toggle"><input type="checkbox" id="sSnap"> Snap clips to each other and to the playhead</label>
+  <label class="toggle"><input type="checkbox" id="sWaves"> Draw the sound's shape on sound clips</label>
+  <label class="toggle"><input type="checkbox" id="sThumbs"> Show a small picture on each clip in the timeline</label>
+  <div class="sec">Adding videos</div>
+  <label class="toggle"><input type="checkbox" id="sMatch"> The first video added sets the project's size and frame rate</label>
+  <label class="toggle"><input type="checkbox" id="sAskSep"> Ask, when a video is added, whether its sound goes on its own row</label>
+  <label class="toggle"><input type="checkbox" id="sSep"> Without asking: put a video's sound on its own row</label>
+  <div class="sec">Saving and exporting</div>
+  <label class="toggle"><input type="checkbox" id="sAutosave"> Keep a draft every 20 seconds (offered back after a crash)</label>
+  <label class="toggle"><input type="checkbox" id="sStartQ"> Start exporting as soon as something is added to the queue</label>
+  <div id="agFolderSpot" style="display:contents"></div>
+  <label class="toggle" id="recentRow"><input type="checkbox" id="sRecent"> Remember my recent projects: the last projects you opened or saved, their names and where they are, on this computer only (✕ takes one off the list)</label>
+  <div class="sec">Playback</div>
+  <label class="toggle"><input type="checkbox" id="sProxy"> Make a lighter preview copy when a video can't be played as it is</label>
+  <label class="toggle"><input type="checkbox" id="sLoop"> Loop: when the end (or the Out point) is reached, play again from the start (or the In point)</label>
+  <label class="toggle"><input type="checkbox" id="sGuides"> Show guide lines on the monitor (thirds and a safe margin; never in the export)</label>
+  <label class="toggle"><input type="checkbox" id="sHalf"> Preview at half size (smoother on big projects)</label>
+</div>
+<div class="card"><div class="sec">Claude</div>
+  <label class="toggle"><input type="checkbox" id="sAi"> ✨ Describe an edit: a bar above the media where you write what you want, and Claude makes the edits</label>
+  <input type="password" id="aiKey" placeholder="Your Claude API key (sk-ant-…)" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin:8px 0">
+  <div class="kv dim" style="margin-top:6px">✨ Describe an edit (above the media) needs your own Claude API key (you pay Anthropic, per request); it is kept on this device and sent only to Anthropic. Only the timeline's layout is sent (clip names, usually the file names, times and settings), never your video or sound. Every edit Claude makes can be undone.</div>
+</div>
+<div class="card" id="toolsCard" hidden><div class="sec" style="margin-top:0">Tools</div>
+  <div><b>ffmpeg</b> · adds your videos, pictures and sound, makes preview copies and every export</div>
+  <div class="kv dim" id="ffState" style="margin-top:2px"></div>
+  <div class="acts" id="ffActs"></div>
+</div>
+<div class="card" id="keysCard"><div class="sec">Keys</div><div class="keys" id="keys"></div></div>
+  <div class="card" id="winCard" hidden><div class="sec" style="margin-top:0">Window</div></div>
+  <div class="card"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
+</section>
+
+<div id="edit">
+  <div class="edbar" id="edBar">
+    <button class="ghost small" id="bNew" type="button">New</button><button class="ghost small" id="bOpen" type="button">Open</button><button class="ghost small" id="bSave" type="button">Save</button><button class="ghost small" id="bSaveAs" type="button">Save as</button>
+    <span class="pname" id="pname">Untitled</span>
+    <span class="grow"></span>
+    <button class="ghost small" id="bUndo" type="button" title="Undo (Ctrl+Z)">Undo</button><button class="ghost small" id="bRedo" type="button" title="Redo (Ctrl+Y)">Redo</button>
+  </div>
+  <div class="edbar" id="aiBar"><input type="text" id="aiWant" placeholder="✨ Describe an edit: &quot;cut 0:10 to 0:15&quot;, &quot;fade out the music at the end&quot;, &quot;add the title Best of 2026 for 3 seconds&quot;…" style="flex:1;min-width:0"><button class="small" id="aiGo" type="button">✨ Do it</button></div>
+  <div class="draft" id="ffBar" hidden><span>ffmpeg isn't on this computer yet: the editor needs it to add files and export.</span><button class="small" id="ffGo" type="button">Settings → Tools</button></div>
+  <div class="draft" id="draftBar" hidden><span>A draft from last time was kept.</span><button class="small" id="dOpen" type="button">Open it</button><button class="ghost small" id="dDrop" type="button">Discard</button></div>
+  <div class="top">
+    <div class="panel" id="bin">
+      <div class="ph"><b>Media</b><span class="grow"></span><button class="small" id="bImport" type="button">Add</button><button class="ghost small" id="bText" type="button" title="Add a title on top of the picture">Text</button><button class="ghost small" id="bVoice" type="button" title="Record your voice with the microphone while the timeline plays; it lands on a sound row">Record voice</button><button class="ghost small" id="bSolid" type="button" title="Add a plain colour (a background, or a black gap)">Colour</button></div>
+      <div class="pb" id="binList"><div class="empty" id="binEmpty">Add videos, pictures and sound, or drop them here.</div></div>
+      <input type="file" id="pick" multiple hidden accept="video/*,image/*,audio/*,.mkv,.mov,.flac,.opus">
+    </div>
+    <div class="split v" id="spBin" title="Drag to resize · double-click to reset"></div>
+    <div class="panel" id="mon">
+      <div class="screen" id="screen"><canvas id="view" width="1280" height="720"></canvas></div>
+      <div class="transport">
+        <button class="ghost small" id="tStart" type="button" title="To the start (Home)">⏮</button><button class="ghost small" id="tBack" type="button" title="One frame back (←)">◀</button>
+        <button class="small" id="tPlay" type="button" title="Play / pause (Space)">▶</button>
+        <button class="ghost small" id="tFwd" type="button" title="One frame forward (→)">▶</button><button class="ghost small" id="tEnd" type="button" title="To the end (End)">⏭</button>
+        <span class="tc" id="tc">0:00.00 / 0:00.00</span>
+        <button class="ghost small" id="tShot" type="button" title="Save the frame on the monitor as a picture">Save frame</button>
+      </div>
+    </div>
+    <div class="split v" id="spInsp" title="Drag to resize · double-click to reset"></div>
+    <div class="panel" id="insp"><div class="ph"><b id="inspTitle">Project</b></div><div class="pb" id="inspBody"></div></div>
+  </div>
+  <div class="split h" id="spTl" title="Drag to resize · double-click to reset"></div>
+  <div class="panel" id="tl">
+    <div class="ph tools">
+      <button class="ghost small on" id="toolSel" type="button" title="Select and move (V)">Select</button><button class="ghost small" id="toolCut" type="button" title="Razor: click a clip to cut it there (C)">Razor</button>
+      <span class="sep"></span>
+      <button class="ghost small" id="aSplit" type="button" title="Cut the clip under the playhead (S)">Split</button><button class="ghost small" id="aDel" type="button" title="Delete (Del) · Shift+Del closes the gap">Delete</button><button class="ghost small" id="aDup" type="button" title="Duplicate (Ctrl+D)">Duplicate</button><button class="ghost small" id="aDetach" type="button" title="Move the clip's sound to its own sound clip">Detach sound</button><button class="ghost small" id="aFreeze" type="button" title="Hold the picture under the playhead for 2 seconds (a still is put in the clip at that spot)">Freeze frame</button><button class="ghost small" id="aGaps" type="button" title="Slide the clips left until no empty space is left (the selected clip's row, or every row)">Close gaps</button>
+      <span class="sep"></span>
+      <button class="ghost small" id="aMark" type="button" title="Put a marker at the playhead, or remove the one there (Shift+M). Clips snap to markers">Marker</button><button class="ghost small" id="aIn" type="button" title="The range starts here (I)">In</button><button class="ghost small" id="aOut" type="button" title="The range ends here (O)">Out</button><button class="ghost small" id="aNoRange" type="button" title="Forget the range (Shift+X)">Clear range</button>
+      <span class="grow"></span>
+      <button class="ghost small" id="aTrackV" type="button" title="Add a video row">+ Video row</button><button class="ghost small" id="aTrackA" type="button" title="Add a sound row">+ Sound row</button>
+      <span class="sep"></span>
+      <button class="ghost small" id="zOut" type="button" title="Zoom out (-)">−</button><button class="ghost small" id="zFit" type="button" title="Show the whole timeline">Fit</button><button class="ghost small" id="zIn" type="button" title="Zoom in (+)">+</button>
+    </div>
+    <div class="tlwrap">
+      <div class="heads" id="heads"></div>
+      <div class="lanes" id="lanes"><canvas id="ruler" height="26"></canvas><div class="rows" id="rows"></div><div class="playhead" id="playhead"><i></i></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="exp" hidden>
+  <div class="expgrid">
+    <div class="panel"><div class="ph"><b>Export settings</b></div><div class="pb" id="expSet"></div></div>
+    <div class="panel"><div class="ph"><b>Queue</b><span class="grow"></span><button class="small" id="qStart" type="button">Start</button><button class="ghost small" id="qClear" type="button">Clear finished</button></div><div class="pb" id="queue"><div class="empty">Nothing in the queue. Add the timeline, or files to convert.</div></div><div class="pf" id="expFolder"></div></div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script>window.APPCFG = { name: "aGoldenEditor", key: "agoldeneditor" };</script>
+<script src="common.js"></script>
+<script src="editor.js"></script>
+<script src="export.js"></script>
+<!-- aGolden text size: Ctrl + / Ctrl - / Ctrl 0, Ctrl + mouse wheel, and the A− A+ buttons. Same block in every aGolden app. -->
+<style>
+.agts{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px auto 14px;padding:8px 12px;font:600 13px/1.2 system-ui,sans-serif;color:#b9ad95;width:max-content;max-width:100%;border:1px solid rgba(227,179,65,.22);border-radius:999px;background:rgba(227,179,65,.06)}
+.agts button{all:unset;cursor:pointer;min-width:34px;height:30px;padding:0 8px;border-radius:999px;text-align:center;font-weight:800;color:#17120b;background:linear-gradient(#f6cd70,#d49a3e)}
+.agts button:active{transform:scale(.95)}.agts .v{min-width:44px;text-align:center;color:#f3ecdc}
+.agts-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483647;padding:8px 16px;border-radius:999px;background:#17120bee;color:#f6cd70;border:1px solid #96702e;font:700 14px system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s}
+</style>
+<script>
+(function () {
+  var KEY = "agolden-textsize", STEPS = [0.75, 0.85, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8], z = 1, toastT = 0;
+  try { z = parseFloat(localStorage.getItem(KEY)) || 1; } catch (e) {}
+  function idx() { var b = 0; for (var i = 0; i < STEPS.length; i++) if (Math.abs(STEPS[i] - z) < Math.abs(STEPS[b] - z)) b = i; return b; }
+  function apply(say) {
+    document.documentElement.style.zoom = z;
+    try { localStorage.setItem(KEY, z); } catch (e) {}
+    var v = document.querySelectorAll(".agts .v");
+    for (var i = 0; i < v.length; i++) v[i].textContent = Math.round(z * 100) + "%";
+    if (say && document.body) {
+      var t = document.querySelector(".agts-toast");
+      if (!t) { t = document.createElement("div"); t.className = "agts-toast"; document.body.appendChild(t); }
+      t.textContent = "Text size " + Math.round(z * 100) + "%"; t.style.opacity = 1;
+      clearTimeout(toastT); toastT = setTimeout(function () { t.style.opacity = 0; }, 1200);
+    }
+  }
+  function step(d) { z = d === 0 ? 1 : STEPS[Math.max(0, Math.min(STEPS.length - 1, idx() + d))]; apply(true); }
+  window.agTextSize = { bigger: function () { step(1); }, smaller: function () { step(-1); }, reset: function () { step(0); },
+    key: function (k) { if (k === "+" || k === "=") step(1); else if (k === "-" || k === "_") step(-1); else if (k === "0") step(0); } };
+  document.addEventListener("keydown", function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    var k = e.key, c = e.code;
+    if (k === "+" || k === "=" || c === "NumpadAdd") { e.preventDefault(); step(1); }
+    else if (k === "-" || k === "_" || c === "NumpadSubtract") { e.preventDefault(); step(-1); }
+    else if (k === "0" || c === "Numpad0") { e.preventDefault(); step(0); }
+  }, true);
+  var wheelAt = 0;
+  window.addEventListener("wheel", function (e) {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    var now = Date.now(); if (now - wheelAt < 90) return; wheelAt = now;
+    step(e.deltaY < 0 ? 1 : -1);
+  }, { passive: false, capture: true });
+  function bar() {
+    if (document.querySelector(".agts")) return;
+    var d = document.createElement("div"); d.className = "agts";
+    d.innerHTML = '<span>Text size</span><button type="button" aria-label="Smaller text">A−</button><span class="v"></span><button type="button" aria-label="Bigger text">A+</button>';
+    var b = d.querySelectorAll("button");
+    b[0].onclick = function () { step(-1); }; b[1].onclick = function () { step(1); };
+    d.querySelector(".v").onclick = function () { step(0); }; d.querySelector(".v").title = "Back to 100%";
+    var slot = document.getElementById("textsize-slot") || document.getElementById("settings") || document.body;
+    slot.appendChild(d);
+    apply(false);
+    /* agClearBottom: a bar fixed to the bottom of the window (the tabs on a phone) must never sit over the last things on
+       the page, this row included: the page gets room below it as tall as that bar, at every window size. */
+    var clearT = 0;
+    function clearBottom() {
+      clearT = 0; var H = window.innerHeight, W = window.innerWidth, need = 0, L = document.querySelectorAll("body > *, nav, footer, [class*=nav], [class*=tabbar], [class*=bottom]"), i, e, r, cs;
+      for (i = 0; i < L.length; i++) { e = L[i]; if (d.contains(e) || e.contains(d)) continue; cs = getComputedStyle(e);
+        if (cs.position !== "fixed" && cs.position !== "sticky") continue; if (cs.display === "none" || cs.visibility === "hidden") continue;
+        r = e.getBoundingClientRect(); if (r.height < 20 || r.height > H / 2 || r.width < W / 2 || r.bottom < H - 4 || r.top < H / 2) continue;
+        need = Math.max(need, r.height); }
+      var z = 1, x; for (x = d.parentNode; x && x.nodeType === 1; x = x.parentNode) z *= parseFloat(getComputedStyle(x).zoom) || 1;
+      var want = need ? Math.ceil(need / z + 12) + "px" : "";
+      if (d.style.marginBottom !== want) d.style.marginBottom = want;
+    }
+    var later = function () { if (!clearT) clearT = setTimeout(clearBottom, 120); };
+    clearBottom(); window.addEventListener("resize", later); setTimeout(clearBottom, 1500);
+    new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
+  }
+  apply(false);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
+})();
+</script>
+
+<!-- aGolden name bar: the app's name, version and platform in the top-left corner of the window. Same block in every aGolden app. -->
+<script data-agname="aGoldenEditor">
+(function () {
+  var NAME = document.currentScript.getAttribute("data-agname"), ICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAM10lEQVR4XtVaeYxdVRn/3eVtM2+mk06BgVZbSqF1ZqpsAUoDk0BSTICYCG1MCrIEFxRjokjiHzIMcUHREEVAiSg4KgTExITIYiAQrdgFCtJOF0ubaqcdZ9rpzLzXt917zzHfd86599y3JPxDjF/y8u47955zft/+ne8+oA1JwBkdHfHb3ftfEGEhTO32bhkcHYU7NgZBD0v5rHdo/MfDeyYrq+bL4WLHhUM33A+ZCykgFxX92Y8t7Tpw9s1f3eU4myLa0sZmKMXAsxvhbXoOkZSfzP1hbPJLW/eV7/jnZG1wrhyhETJPTA5Ns2amFmkrJ4tkcm1dQv2Q8VjWd9FX9HDu0vzEpauLv/j06NJHHeelusHYwoAcheuMQez91bo1z285/puXd8xdtPtwBbWGgOsgchxIxuYwfMNJC177XhqhIhu0xhyT+q2YkBKOkPDyWRdDK7pwzUV9b92wfslNa257c6/BSo+znZNqCPzB8ctX//zFqdd/++rMGbOlIOgpeF5Pl+dCwrOFrhhpY5QO3ZFKQ21JSzgl+lj4aeb0M0JKsWNfKTp4tHbRQiV6/eD45SPOzX/bZ8zJNc4h/7WxMP7q9O8JfKkaBou6/YwEXCmSTc2iRnIsqWbzkE48bu7H36RDPSEZU4uYdWgP/igtELmEhTARtvHXpp+T8pa81qbj3zc64o2NvREOiT13vvbu/DBJniZEgiRJFpNIky6N9LUSYluyHutM9mRj83p51h1J02xH95VCQVi6cl6GsL32zvzaNaNv3zl2Px7C6IjPGKX8vH/3Z16ZePLlmXN8j9dxyQzMYimTsU3H9gfDCt3vwE2sTYuM3cf+0aQN5RbKChxAhALOrRtOe/+Hz2wYdJzHQ4qIcv+Tu4YOTdVX1QJBm7tK8tpP+UcieSMgAplcq+dpInFfr4doBJH6NNQ3jTEI/awtHMNws2/FctB7ETYKKoSVMBN2duKJI+XVs6WQow07tp7ZXgMW8CZnJknlsh4+emYRjYCjF5OQQDbj4j8nKswQATbM6MCTjJG0iUmtCR0XIDUYwniyFPmEGcA7zEA1kL1BKGPpxPanzdBooFlS7e7XGwL33H4+rr50GeZKdX6mryeHV7cewV3f+Ss8w5W2mZgR49wkoCYmeH8dbYgPykmEmT2cQSh/TYU/bTmW+Shx2iZAWIgp8+15LoSQGP3pNkwePYFiNuIPXY8+so3vea6rzC8111pXb2JrN513NA6NOV0V2HbfZB4KJBiEkFJ987WAEGo8DAUKOQ/Hjldxz0PbUV5Y4A9dH5mqgJJSGNHzksoFCKGu7Y/xpVicbTDZFBdsRuI6ciUaIDW5DtsuSbjYlWFbT5w8CbPEZD2I4LnAxKEy5itK77sOltDfl2PzyVp5wEQY2w9KlQAiEshmPRZMc1SNLUNTUnHGIUXZm/nN4IMIK5b14kffWI8z+rsQRkn6MiZtYjg57Ld/tg1bdh5Dd2+fBidw/13rsP6Cs1CuNHhNm0zS8j2HHf3uB7fg0GSJHZ+0Y3zAxtjKgE1x2HR4s0o1wvVXLsf6iwdw8kQVnucgl/F4RqUW8m+y6ygS6FuUw2evPw9/eesopBAKnJDoX5TF0tNyWCirNWNVm0ggwYJZdfYArhtZju8/sROFXJ4Fwk7dDLBFAzpxGRMy67LK2FMi1EoVVKo1dOczePf9GZbQ8Kp+LJQbCCLBdl12IwRBwEyRqRnHr9cbqFSqqFaDFg0YIgYKJYqfEVQ2svjUPCuLtSzATE4rNU0U+cnhpAgQBQHyGYnt7x3FdXf9CQ//bidmZstwZAgRBZQrIUXIcyQV9pKTI4/RR+hv87v1O2DNtS8IDVMJ2janLj3V5oiuKWKE5GAhwqCBfNbB5EwD3/zJ2zhVqePOjYOohyGikEyGklVSGtM1jUU0PwxUym5DIpIQITFrea9WIZlRu/q8lQFOgSy/2JMVfgLQ0Ey4qNUDjFywGPd+bi2GzulDpVJT4TWUzCQrmmxKE40Jms8cdmaAbtNezfLjsM/RJU0tDCjo2nbjmoicVCBoBIiiACfnI1zxiX5ce/kAuvI+yqdqOkcADV+wDbtkNrEPOIjCEI1GgKARwu1wJo0iiaBBCiLGdbKL5W6dMyzuUmE0LZek7CQTWCg10J0VCPKSNygu8TnqiLCOYl7NpLK3t+ChfKrO13y41XokvynmBGQkOjoxhUzaY67UsAq5tOU0+XA7H7BKUQIVSRQLPl7YMo3T+3wOhRQtWhIZJTfOGQLjL00lMZyOc56DHXvmcKoSoNrQ2lFGFh9mSFmUB47M1HmvYhcJyDKZZpvS9IFaJ6TySk3gwacPx8WYOtwkaraPABnfRW+3z5GLiA7oT7xwVJ+2NHTr1EUma3w0khKFrMd7mhOgovZ+84EYICIpLu7Nqryg83mKAb0H2X4opDYTBZbm9nSprdi0LFIgFQMmzoQUCNLoO9IHYsBk0+NzNVDHiBOblVhc/cMwR3vnsi5EpLofs/M17m70dGV0ggOCUKhWjTmB8VlYlQ0ZneXTZNU3FrVnIHU4Var0XQdf2DSMFWf18OYk6SZ3iRVNW1HhVsircuNbX7wEpUqIZ17cj+OzVY6iZ57WjcFzFnOpYKIVrTm7UMfOPTOqBkqpqr0VpRhoUi7Ha893MLfQwC2fWo3vfn0dgkrAGujUOiF7VllYYnrqGEO46frzkOvJYWBJHl/7wRb09WRx7ZXLcdbp3VwocqbWjFAVGgQRtu+aRj7ncx3VzEd7DcRlrmE1KaDIHgf6c6gtlNmMfKqXO1E8nRKacuITswvoqWWxpNdnKZOTZ3xgvlRNSZqk3hVl2F8MbBt+jMgabDUhnSVN2lC+ROeBEDIKuOZxZGcG+KygNRBnYqGyLyUyUzpTRnZ8Px1qqOqUIULtO4ZivK2JuJ0P6BYGSzIJXVKqUoLqGUe0D2lEif4ojykN0JwosEsMuo70SU5XnJIO/+qkZtqLSRfMtFVa94010Ia5tO2JCEGjjjDoXIwpBrQGOKwoBqgGCgKhqlW9EddWkTqKGiJ+o5C0oOa1YjLpL7ljmVASi40YTVwmSFEUIe9H8BDC69C4aqZAA6Hmao4CkgxByZVAuxC8jmLYbCk52nEC1G1I2+55SJu0IYuBtHrYFPjwDhRyLl7++wzWDfZgSV+GU3xHHjQaiiz9fdTClJieq2FyGnj6laOcByq1CDv2zmHtyqIqFzQwqrKnjlex9/ApZHyHQ2ycJzpQwoDVubVDLkmLTl6Hp6q444EJdOc9JTXdcTLh1O7kEdPZjINf3/tx3vaOB/agVKGTmuDOBAHbNrGAd/aX1FnBNLEA1EPV5WBNNGOKQ1MbE0rMRRE/o7MtLURMEFXqdMJSFhp/q0AVM8POKCkTK1uu1QWP5XMu9BAynio5UpmYOiB0DvdUN8/4gR1SDc42JpRyequlp84RqkKnFktrn5Txm8ysmaGiLJdR29A1jRP4RKja9k0b0XzHpUX6XUJcHDR5NpuQbukrh7EeUH6g/Mm0++zTVGxqbAaWMzoOS/1744djDZAGTcnQHNf5t1XMxWHUHtNWYZzaYGYGChlngUpeuyKkyWyfKSYIv4bddD9WoGYmk3Hw5+2zPN6VT/o7Br3NhG0izeDNwnF+kXAIK2Gme8zA4LLiPnqhRq1LNYE6xAp9WyZ0jktVvCaI6SYs3esuqOVMrG+ukO3fKe00v7Ex4nc4Mrn88m9ZcR8Nc2F83q3Du1eemTtAEUJKXT5ZB49YuvHC5KRJrcSOpV8N2Wqn2p8+seOZ10fmWU1mLduUDOZYoOpFhyCMKwdyB4ZuHd7NLavR0RHPcR4PLlvd8+jwii6nVI0iKoX1hNRCMVDj7xxtrASoxw3Alm+DOGY4LQib+djZtaAIE2EjjJes6XmUMBN2/76xNyKMwr3xvgsfm/j3ltveP1ZbW6pEQSHnZlj1xv317iZuc76Kc5+MX0gk/XhF/FxswLEu2zuyedYWkG4uV+oiWNybyVx9/qJ/bBq78LEJ5z2XsPNbId7Ieaq26arTN26+asl0T8HLLJwKA+qm00HdnLTiZGWQaYAxH6bP3zSuzs+0R/KHAfOMuTBrxO8fdGgmDISFMBG2zRsGNhJWvbclQ/2ueNcTlwz+8c2T9KL7AnrRTW9cqK3T9kV3umCNSSfpdG+8bXHWVE3rh/QhnyK3R0fToeVduObivp03XrF48+pbtu6xX3SnCqDkrwZfyT1//xtf3rq3dPuBydrQXDlEI1Q2pA+SqSZBapHOlbZ2yITRppxkldHUyXDQV/Sxaml+96Vren55w70jjzjOw53/amAo/WcP6R586rLhvcca585Xw8Xmtc6HTZSkFhX82TUfye1fufnN3Q61BTv82aMt/T/93ea/ObNo4f7s4KkAAAAASUVORK5CYII=", ver = "";
+  var UA = navigator.userAgent, PLAT = /Android/i.test(UA) ? "Android" : /Electron|Neutralino/i.test(UA) || window.NL_OS ? (/Linux/.test(UA) ? "Linux" : "Windows") : "Web";
+  function place(d) {                       // into the window's corner, whatever column the page itself is laid out in
+    // the row is as wide as the window; the app's text size (page zoom) is undone here, or it runs off the right edge
+    var z = 1, e; for (e = d.parentNode; e && e.nodeType === 1; e = e.parentNode) z *= parseFloat(getComputedStyle(e).zoom) || 1;
+    d.style.width = Math.max(200, window.innerWidth / z - 20) + "px";
+    d.style.marginLeft = "0"; d.style.marginTop = "0";
+    var r = d.getBoundingClientRect(), top = r.top + (window.scrollY || 0);
+    // how far one pixel of margin moves it on screen: not 1 when the text size isn't 100% (the row then slid off to the left)
+    d.style.marginLeft = "-100px"; var k = (r.left - d.getBoundingClientRect().left) / 100; if (!(k > 0.2 && k < 5)) k = 1;
+    d.style.marginLeft = ((10 - r.left) / k) + "px"; d.style.marginTop = ((8 - top) / k) + "px";
+  }
+  /* the same top row in every app: name and version on the left; Settings and Check for updates on the right.
+     The app's own copies are moved here, and what's left of the box they sat in (an empty card, a repeat of the
+     name) is hidden. */
+  /* "Check for updates" says what it's doing, in every app: "Checking for updates…", then "✓ Up to date" (or "Couldn't
+     check") for a couple of seconds, then it fades back. It reads the app's own answer (its update line or pop-up);
+     when an update is available the app's own button takes over. Apps whose update code does this itself are left alone. */
+  function updFeedback(b) {
+    if (b.getAttribute("data-agfb")) return; b.setAttribute("data-agfb", "1");
+    b.addEventListener("click", function () {
+      if (typeof window.updBtnFlash === "function") return;
+      var label = b.textContent.replace(/\s+/g, " ").trim(); if (!/^check for updates$|^(rechercher|vérifier) les mises à jour$/i.test(label)) return;
+      var fr = /^(rechercher|vérifier)/i.test(label), busyTxt = fr ? "Recherche en cours…" : "Checking for updates…", done = false;
+      setTimeout(function () { if (b.textContent.trim() === label) b.textContent = busyTxt; }, 0);
+      var where = "[id*=upd],[id*=Upd],[id*=toast],[class*=toast],[id*=msg],[id*=Msg],[id*=status],[id*=Status],#verbar,[class*=upd]";
+      var mo = new MutationObserver(function (ms) {
+        if (done) return; var txt = "";
+        if (/^(update to v|mettre à jour vers)/i.test(b.textContent.replace(/\s+/g, " ").trim())) return finish("avail");      // the app renamed this button: an update was found
+        for (var i = 0; i < ms.length; i++) {
+          var n = ms[i].target, e = n.nodeType === 1 ? n : n.parentNode;
+          if (!e || b.contains(e) || !e.closest || !e.closest(where)) continue;
+          txt += " " + (n.nodeType === 3 ? n.textContent : e.textContent);
+        }
+        var res = /couldn'?t|failed|error|offline|no connection|impossible|échec/i.test(txt) ? "err" : /available|update to v|new version|disponible|is out\b|est sortie/i.test(txt) ? "avail" : /latest|up to date|no update|à jour|dernière/i.test(txt) ? "ok" : "";
+        if (res) finish(res);
+      });
+      function finish(res) {
+        done = true; mo.disconnect();
+        if (res === "avail") {
+          if (b.textContent.trim() === busyTxt) b.textContent = label;
+          // "Install right away when I press Check for updates" (the Updates card's switch): this check was started by you
+          if (window.agUpdNow && window.agUpdNow() && window.agUpdInstall) window.agUpdInstall();
+          return;
+        }
+        b.textContent = res === "ok" ? (fr ? "✓ À jour" : "✓ Up to date") : (fr ? "Vérification impossible" : "Couldn't check");
+        b.style.transition = "opacity .35s";
+        setTimeout(function () { b.style.opacity = "0"; setTimeout(function () { b.textContent = label; b.style.opacity = ""; }, 350); }, 2500);
+      }
+      mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+      setTimeout(function () { if (!done) { done = true; mo.disconnect(); if (b.textContent.trim() === busyTxt) b.textContent = label; } }, 30000);
+    }, true);
+  }
+  function topRow(d) {
+    var right = d.querySelector(".agr"); if (!right) return;
+    var L = document.querySelectorAll("button"), i, b, t, moved = false;
+    for (i = 0; i < L.length; i++) {
+      b = L[i]; if (d.contains(b) || b.getAttribute("data-agtop")) continue;
+      t = b.textContent.replace(/\s+/g, " ").trim();
+      var isUpd = /^check for updates$/i.test(t) || /^(rechercher|vérifier) les mises à jour$/i.test(t), isSet = /^⚙\s*(settings|paramètres|réglages)$/i.test(t);
+      if (!isUpd && !isSet) continue;
+      if (b.closest("#editor,#vEdit,dialog,.modal,[role=dialog],#ag-upd")) continue;      // (the Updates card in Settings keeps its own buttons)
+      var from = b.parentNode; b.setAttribute("data-agtop", "1");
+      b.style.cssText += ";margin:0;font:600 13px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:7px 12px;border-radius:9px;background:transparent;color:inherit;border:1px solid rgba(128,128,128,.45);cursor:pointer;width:auto;min-width:0;box-shadow:none";
+      // a page that redraws makes a new button: the old copy up here goes
+      var old = right.querySelectorAll("button[data-agkind=" + (isUpd ? "u" : "s") + "]"); for (var o = 0; o < old.length; o++) if (!document.body.contains(old[o]) || old[o] !== b) old[o].remove();
+      b.setAttribute("data-agkind", isUpd ? "u" : "s");
+      if (isSet) right.insertBefore(b, right.firstChild); else right.appendChild(b);
+      if (isUpd) updFeedback(b);
+      if (isUpd) {                                   // its status line goes with it
+        var st = document.getElementById("updMsg") || document.getElementById("updStatus") || (from && from.querySelector && from.querySelector("span[id]:not(#verbar)"));
+        if (st && !d.contains(st) && !st.querySelector("button,input")) { st.style.cssText += ";font:600 12px/1.3 system-ui,sans-serif;opacity:.75;color:inherit;max-width:42vw"; right.insertBefore(st, b); }
+      }
+      if (from) leftovers.push(from);
+      moved = true;
+    }
+    fold();
+    return moved;
+  }
+  var leftovers = [];
+  /* A control the app means to show: nothing between it and the box hides it (what this bar folded away doesn't count). */
+  function off(e) { return !e.hasAttribute("data-aghid") && (e.hidden || getComputedStyle(e).display === "none"); }
+  function wants(box) {
+    var C = box.querySelectorAll("button,input:not([type=hidden]),select,textarea,img,svg,canvas,video,a[href]"), c, e, ok;
+    for (c = 0; c < C.length; c++) { ok = true; for (e = C[c]; e && e !== box; e = e.parentNode) if (off(e)) { ok = false; break; } if (ok) return true; }
+    return false;
+  }
+  function shownText(box) {                  // the words the box would show, leaving out what is hidden inside it
+    var w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), n, e, out = "", ok;
+    while ((n = w.nextNode())) { ok = true; for (e = n.parentNode; e && e !== box; e = e.parentNode) if (off(e) || e.hasAttribute("data-agver")) { ok = false; break; } if (ok) out += " " + n.textContent; }
+    return out.replace(/\s+/g, " ").trim();
+  }
+  /* The boxes the moved buttons left: folded away while nothing in them is left to see (an empty card, a repeat of the
+     name and version), and brought back as soon as the app shows something in them again (an Update button, a message). */
+  function fold() {
+    for (var q = 0; q < leftovers.length; q++) {
+      for (var k = 0, e = leftovers[q]; e && e !== document.body && k < 3; k++, e = e.parentNode) {
+        var mine = e.hasAttribute("data-aghid");
+        if (!mine && off(e)) break;                       // the app hid it itself
+        var txt = shownText(e), empty = !wants(e) && (!txt || new RegExp("^" + NAME + "( web| \\d[\\d.]*| \\?)?( ·.*)?$", "i").test(txt) || /^version \?/i.test(txt));
+        if (empty) { if (!mine) { e.setAttribute("data-aghid", e.style.display || ""); e.style.display = "none"; } }
+        else { if (mine) { e.style.display = e.getAttribute("data-aghid"); e.removeAttribute("data-aghid"); } break; }
+      }
+    }
+  }
+  function scan(d) {
+    var L = document.querySelectorAll("h1"), i, e, m, t;
+    for (i = 0; i < L.length; i++) { e = L[i];    // the page's own copy of the name, when it is nothing but the name
+      var ctl = "button,input,select,a,label", k, c;
+      if (e.textContent.replace(/\s+/g, "") === NAME && !e.querySelector(ctl)) { e.style.display = "none"; continue; }
+      for (k = 0; k < e.children.length; k++) { c = e.children[k];     // a title row that also holds buttons: only the name goes
+        if (c.textContent.replace(/\s+/g, "") === NAME && !c.matches(ctl)) { c.style.display = "none"; e.style.justifyContent = "flex-end"; } } }
+    // the version, from wherever the app already shows it; that copy is then taken away so it isn't shown twice
+    var re = new RegExp("^" + NAME + "\\s+v?(\\d+(?:\\.\\d+)+)\\s*(?:·\\s*)?(.*)$"), rest, par;
+    L = document.querySelectorAll("span,small,div,p,b,footer");
+    for (i = 0; i < L.length; i++) { e = L[i]; if (e.children.length || d.contains(e)) continue; t = e.textContent.trim(); if (!t || t.length > 160) continue;
+      m = re.exec(t); rest = m ? m[2] : "";
+      if (!m && /^(foot|verTop|ver|version)$/.test(e.id)) { m = /^v(?:ersion)?\s*(\d+(?:\.\d+)+)$/i.exec(t); rest = ""; }
+      if (!m) continue;
+      ver = m[1].replace(/\.0$/, "");
+      if (rest) { e.textContent = rest.charAt(0).toUpperCase() + rest.slice(1); if (e.style.display === "none") { e.style.display = ""; if (e.parentNode && e.parentNode.style) e.parentNode.style.display = ""; } }
+      else { e.style.display = "none"; e.setAttribute("data-agver", "1"); par = e.parentNode; if (par && par !== document.body && par.children.length === 1 && !par.textContent.replace(e.textContent, "").trim()) { par.style.display = "none"; par.setAttribute("data-agverp", "1"); } } }
+    var V = document.querySelectorAll("[data-agver]");
+    for (i = 0; i < V.length; i++) { e = V[i]; t = e.textContent.trim();
+      if (!t || re.test(t) || /^v(?:ersion)?\s*\d+(?:\.\d+)+$/i.test(t)) continue;
+      e.style.display = ""; e.removeAttribute("data-agver"); par = e.parentNode;
+      if (par && par.hasAttribute && par.hasAttribute("data-agverp")) { par.style.display = ""; par.removeAttribute("data-agverp"); } }
+    if (ver) { d.querySelector(".agv").textContent = "v" + ver; d.querySelector(".agv").style.display = ""; }
+  }
+  function bar() {
+    if (!document.body || document.getElementById("agname")) return;
+    var d = document.createElement("div"); d.id = "agname";
+    d.style.cssText = "display:flex;align-items:center;flex-wrap:wrap;gap:8px;box-sizing:border-box;padding-right:10px;padding:0 0 10px;font:800 18px/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.1px;color:#f3ecdc;position:relative;z-index:2";
+    var m = /^(a)(Golden)(.*)$/.exec(NAME) || ["", NAME, "", ""];
+    d.innerHTML = '<img alt="" width="24" height="24" style="border-radius:6px;display:block"><span>' + m[1] + '<span style="color:#e3b341">' + m[2] + '</span>' + m[3] + '</span>' +
+      '<span class="agv" style="display:none;font-size:12px;font-weight:700;color:#e3b341;border:1px solid rgba(227,179,65,.45);border-radius:999px;padding:2px 8px"></span>' +
+      '<span style="font-size:12px;font-weight:600;color:inherit;opacity:.7">' + PLAT + '</span>' +
+      '<span class="agr" style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap"></span>';
+    d.firstChild.src = ICON;
+    if (getComputedStyle(document.body).backgroundColor.replace(/[^\d,]/g, "").split(",").slice(0, 3).reduce(function (a, b) { return a + +b; }, 0) > 450) d.style.color = "#17120b";   // a light page
+    document.body.insertBefore(d, document.body.firstChild);
+    place(d); scan(d); topRow(d);
+    window.addEventListener("resize", function () { place(d); });
+    new MutationObserver(function () { place(d); }).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });   // text size changed
+    var t = 0;
+    new MutationObserver(function (ms) { if (t) return;
+      for (var i = 0, any = false; i < ms.length && !any; i++) any = ms[i].type !== "attributes" || !(d.contains(ms[i].target) || ms[i].target.hasAttribute("data-aghid") || ms[i].target.hasAttribute("data-agver") || ms[i].target.hasAttribute("data-agverp"));
+      if (!any) return; t = setTimeout(function () { t = 0; scan(d); topRow(d); if (document.body.firstChild !== d) document.body.insertBefore(d, document.body.firstChild); place(d); }, 150); })
+      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "style", "class"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
+})();
+</script>
+<!-- aGolden "Where files are saved" card (Android): your own folder for saved files, the ones already saved moved along.
+     Shows only inside the Android app (window.AGSaveDir); on Windows the same row comes with the tray switches. -->
+<script id="ag-savedir">
+(function () {
+  if (!window.AGSaveDir) return;
+  var S = {};
+  try { S = JSON.parse(AGSaveDir.get() || "{}"); } catch (e) {}
+  function card() {
+    var c = document.createElement("div"); c.className = "card"; c.id = "ag-savedir-card";
+    c.innerHTML = '<div class="sec" style="margin-top:0">Where files are saved</div><div class="ag-row" style="padding-top:2px"><div class="ag-t"><span id="ag-sd-p" style="word-break:break-all"></span><small>Pick any folder on the phone or the SD card. When you change it, you\'re asked whether the files already saved move too.</small></div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost small" id="ag-sd-c" style="flex:1 1 140px;margin:0">Change…</button><button type="button" class="ghost small" id="ag-sd-r" style="flex:1 1 140px;margin:0">Use the default</button></div>' +
+      '<div id="ag-sd-m" style="margin-top:8px;font-size:13px;opacity:.85;min-height:1em"></div>';
+    c.querySelector("#ag-sd-c").onclick = function () { AGSaveDir.pick(); };
+    c.querySelector("#ag-sd-r").onclick = function () { AGSaveDir.reset(); };
+    return c;
+  }
+  function paint() {
+    var c = document.getElementById("ag-savedir-card"); if (!c) return;
+    c.querySelector("#ag-sd-p").textContent = S.dir || "";
+    c.querySelector("#ag-sd-r").hidden = !S.custom;
+    if (S.msg) c.querySelector("#ag-sd-m").textContent = S.msg;
+  }
+  window.agSaveDirChanged = function (j) { try { S = JSON.parse(j); } catch (e) {} paint(); };
+  function place() {
+    var u = document.getElementById("ag-upd"); if (!u || !u.parentNode) return;       // just above the Updates card
+    var c = document.getElementById("ag-savedir-card") || card();
+    if (c.nextElementSibling !== u) { u.parentNode.insertBefore(c, u); paint(); }
+  }
+  function go() { place(); var t = 0; new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; place(); }, 200); }).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
+<!-- aGolden Updates card: "Check for updates" and "Force update" always at the bottom of Settings, and the switch
+     "Install right away when I press Check for updates". Same block in every aGolden app. -->
+<script id="ag-updcard">
+(function () {
+  /* "Install right away when I press Check for updates": on = a check you start yourself (the button, or pulling down)
+     that finds a new version installs it at once; off = it only says what it found and waits for Update.
+     A check the app makes by itself never installs anything because of this switch. Kept on this device only. */
+  var NOW_DEFAULT = false;
+  var NOW_KEY = "ag-upd-now";
+  function nowOn() { try { var v = localStorage.getItem(NOW_KEY); return v === null ? NOW_DEFAULT : v === "1"; } catch (e) { return NOW_DEFAULT; } }
+  function nowSet(on) { try { localStorage.setItem(NOW_KEY, on ? "1" : "0"); } catch (e) {} }
+  window.agUpdNow = nowOn;
+  var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
+  var FR = /^fr/i.test(document.documentElement.lang || "");
+  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée).", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
+                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck).", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
+  function has(n) { try { return typeof window[n] !== "undefined" || eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
+  function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
+  function note(r) { return r && typeof r === "object" ? (r.note || r.message || (r.ok === false ? T.fail + (r.error || "") : "")) : typeof r === "string" ? r : ""; }
+  function topButton() {
+    var L = document.querySelectorAll("button"), i, t;
+    for (i = 0; i < L.length; i++) { if (L[i].closest("#ag-upd")) continue; t = L[i].textContent.replace(/\s+/g, " ").trim(); if (/^check for updates$|^(rechercher|vérifier) les mises à jour$|^update to v/i.test(t)) return L[i]; }
+    return null;
+  }
+  /* each app's own way to check and to install */
+  async function check() {
+    var own = window.agUpdates;
+    if (own && own.check) return note(await own.check());
+    if (has("checkUpdates") && has("NATIVE") && has("updUI")) { await g("checkUpdates")(true); return g("updUI").txt ? g("updUI").txt.textContent : ""; }
+    if (window.AGoldenApp && AGoldenApp.checkForUpdates) { AGoldenApp.checkForUpdates(); return T.busy; }
+    if (window.ffDesktopUpdate) { await ffDesktopUpdate.check(true); return ""; }
+    var b = topButton(); if (b) { b.click(); return T.top; }
+    if (window.ptrAction) { await window.ptrAction(); return ""; }
+    if (window.native && native.checkUpdate) { var r = await native.checkUpdate(); return r && r.ok ? (r.available ? "Version " + r.latest + (FR ? " est disponible." : " is available.") : (FR ? "Vous avez la dernière version (" : "You have the newest version (") + r.current + ").") : T.fail + ((r && r.error) || ""); }
+    return T.fail + "no update check in this copy.";
+  }
+  async function force() {
+    var own = window.agUpdates;
+    if (own && own.force) return note(await own.force());
+    if (has("installUpdate") && has("NATIVE") && has("updUI")) {
+      var N = g("NATIVE"), U = g("updUI");
+      if (!N.kind) return FR ? "Les mises à jour passent par l'app Windows ou Android." : "Updates come through the Windows or Android app.";
+      var r = (await N.checkUpdate()) || { ok: false };
+      if (!r.ok) return T.fail + (r.error === "no-token" ? "update checks aren't set up in this build." : "couldn't reach GitHub.");
+      U.latest = r.latest; U.info = r.info || null; U.current = r.current; U.availNow = true;
+      await g("installUpdate")(); return U.txt ? U.txt.textContent : "";
+    }
+    if (window.AGoldenApp && AGoldenApp.forceUpdate) { AGoldenApp.forceUpdate(); return T.busy; }
+    if (window.ffDesktopUpdate && ffDesktopUpdate.force) { await ffDesktopUpdate.force(); return ""; }
+    if (window.native && native.checkUpdate && native.installUpdate) {
+      var c = await native.checkUpdate(); if (!c || !c.ok) return T.fail + ((c && c.error) || "couldn't reach GitHub.");
+      var x = await native.installUpdate(); return x && x.ok ? (FR ? "Installation… l'app se rouvre d'elle-même." : "Installing… the app reopens by itself.") : T.fail + ((x && x.error) || "");
+    }
+    return T.fail + "this copy can't install updates.";
+  }
+  /* "Install right away": installs what a check you started found (the newest version, like Force update without asking
+     twice). window.agUpdInstall is what the shared top row calls after its own button finds an update. */
+  var installing = false;
+  window.agUpdInstall = async function () { if (installing) return ""; installing = true; try { return await force(); } finally { installing = false; } };
+  function hookCommon() {        // apps with the shared update code: its check, when you start it, is followed by the install
+    if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || window.checkUpdates && window.checkUpdates.agNow) return;
+    var orig = window.checkUpdates; if (typeof orig !== "function") return;
+    var w = async function (manual) { var r = await orig.apply(this, arguments); var U = g("updUI"); if (manual && nowOn() && U && U.availNow && !U.busy) await g("installUpdate")(); return r; };
+    w.agNow = true; try { window.checkUpdates = w; } catch (e) {}
+  }
+  /* where Settings is: the page around the Text size row, or the usual names */
+  function settingsRoot() {
+    var s = document.getElementById("textsize-slot"), e;
+    if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
+    var ids = ["tab-set", "tab-settings", "settings", "page-settings", "view-settings", "viewSettings", "set", "setPage", "pane-settings", "sec-settings"];
+    for (var i = 0; i < ids.length; i++) { e = document.getElementById(ids[i]); if (e) return e; }
+    e = document.querySelector("[data-page=settings],[data-view=settings],[data-tab-page=settings],[data-pane=app],[data-pane=settings],[data-pane=set]"); if (e) return e;
+    if (s) { e = s.closest(".card"); if (e && e.parentNode && e.parentNode !== document.body) return e.parentNode; }      // Settings drawn by the app's own code (the box around its cards)
+    return null;
+  }
+  function card() {
+    var c = document.createElement("div"); c.className = "card"; c.id = "ag-upd";
+    if (!document.getElementById("agu-css")) { var st = document.createElement("style"); st.id = "agu-css"; st.textContent = "#ag-upd .agu-sw{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;padding:2px 0 10px!important;margin:0!important;border:0!important;cursor:pointer;text-align:left}#ag-upd .agu-t{flex:1 1 auto!important;min-width:0;font-size:15px}#ag-upd .agu-t small{display:block;font-weight:400;opacity:.7;font-size:12.5px;margin-top:2px}#ag-upd .agu-tg{position:relative!important;display:block!important;width:46px!important;height:26px!important;flex:0 0 auto!important;margin:0!important}#ag-upd .agu-tg input{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer;z-index:1}#ag-upd .agu-tg i{position:absolute;left:0;top:0;right:0;bottom:0;border-radius:999px;background:var(--line,#2c3038);transition:background .15s;pointer-events:none}#ag-upd .agu-tg i::after{content:\"\";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--dim,#9aa1ad);transition:transform .15s,background .15s}#ag-upd .agu-tg input:checked+i{background:rgba(227,179,65,.35)}#ag-upd .agu-tg input:checked+i::after{transform:translateX(20px);background:var(--gold,#e3b341)}#ag-upd .agu-tg input:focus-visible+i{outline:2px solid var(--gold,#e3b341);outline-offset:2px}"; document.head.appendChild(st); }   // the switch: the same toggle as the app's other switches, on the right
+    c.innerHTML = '<div class="sec" style="margin-top:0">' + T.h + '</div>' +
+      '<label class="agu-sw"><span class="agu-t">' + T.now + '<small>' + T.nowWhy + '</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-now"><i></i></span></label>' +
+      '<div class="ag-row" style="padding-top:2px"><div class="ag-t"><span id="ag-upd-v"></span><small>' + T.why + '</small></div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ghost small" id="ag-upd-c" style="flex:1 1 180px;margin:0">' + T.chk + '</button><button type="button" class="ghost small" id="ag-upd-f" style="flex:1 1 180px;margin:0">' + T.force + '</button></div>' +
+      '<label class="agu-sw" style="margin-top:8px!important;padding:8px 0 0!important"><span class="agu-t">Check for updates when the app opens<small>Off: it only checks when you ' + (/Android/i.test(navigator.userAgent) ? 'pull down' : 'press Check for updates') + '. A check asks GitHub for the newest version.</small></span><span class="agu-tg"><input type="checkbox" id="ag-upd-auto"><i></i></span></label>' +
+      '<div id="ag-upd-m" style="margin-top:8px;font-size:13px;opacity:.85;min-height:1em"></div>';
+    var m = c.querySelector("#ag-upd-m"), bc = c.querySelector("#ag-upd-c"), bf = c.querySelector("#ag-upd-f"), armed = 0;
+    function say(t) { m.textContent = t || ""; }
+    var au = c.querySelector("#ag-upd-auto"); try { au.checked = localStorage.getItem("ag-autocheck") === "1"; } catch (e) {}
+    au.onchange = function () { try { localStorage.setItem("ag-autocheck", au.checked ? "1" : "0"); } catch (e) {} };
+    var nw = c.querySelector("#ag-upd-now"); nw.checked = nowOn(); nw.onchange = function () { nowSet(nw.checked); };
+    bc.onclick = async function () {
+      bc.disabled = true; say(T.busy);
+      try {
+        var t = await check(); say(t);
+        var found = /available|disponible|update to v/i.test(t || "") || [].some.call(document.querySelectorAll("button"), function (x) { return /^(update to v|mettre à jour vers)/i.test(x.textContent.replace(/\s+/g, " ").trim()); });
+        if (nowOn() && !has("updUI") && found) say(await window.agUpdInstall());
+      } catch (e) { say(T.fail + (e && e.message || e)); }
+      bc.disabled = false;
+    };
+    bf.onclick = async function () {
+      if (!armed) { armed = setTimeout(function () { armed = 0; bf.textContent = T.force; }, 4000); bf.textContent = T.sure; return; }
+      clearTimeout(armed); armed = 0; bf.textContent = T.force; bf.disabled = true; say(T.busy);
+      try { say(await force()); } catch (e) { say(T.fail + (e && e.message || e)); } bf.disabled = false;
+    };
+    return c;
+  }
+  function version() { var v = document.querySelector("#agname .agv"); return v && v.textContent ? (FR ? "Version installée : " : "You have ") + v.textContent : ""; }
+  var busyFix = 0;
+  function place() {
+    var root = settingsRoot(); if (!root) return;
+    var c = document.getElementById("ag-upd");
+    if (!c) c = card();
+    var v = c.querySelector("#ag-upd-v"); if (v) v.textContent = version();
+    if (c.parentNode !== root || root.lastElementChild !== c) { busyFix++; root.appendChild(c); }      // always the last thing in Settings
+  }
+  function go() { hookCommon(); place(); var t = 0; new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; place(); }, 200); }).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
+</body>
+</html>
