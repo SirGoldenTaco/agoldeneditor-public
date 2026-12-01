@@ -1,3 +1,6 @@
+// this app's own portable/AppImage settings: kept (checked) in self.js, removed from the environment so nothing it
+// starts (apps it opens, tools, games) takes this app's file for its own
+require("./self").clean();
 const { app, BrowserWindow, ipcMain, shell, protocol } = require("electron");
 require("electron").app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google when the app opens
 
@@ -87,7 +90,7 @@ ipcMain.handle("update-check", async () => {
   } catch { return { ok: false, error: "network", current }; }
 });
 ipcMain.handle("update-install", async (e) => {
-  const target = process.env.PORTABLE_EXECUTABLE_FILE || process.env.APPIMAGE;
+  const target = require("./self").file();
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   try {

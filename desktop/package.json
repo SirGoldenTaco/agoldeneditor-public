@@ -20,6 +20,7 @@
     "appId": "ca.sirgoldentaco.agoldeneditor.public",
     "productName": "aGoldenEditor",
     "files": [
+      "self.js",
       "single.js",
       "main.js",
       "preload.js",
