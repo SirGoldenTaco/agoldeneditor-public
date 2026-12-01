@@ -128,7 +128,7 @@ async function offerMove(from, to, win, opts) {
     message: c.n > 1 ? tr("Move the {1} files already saved{2} to the new folder?", c.n, mb) : tr("Move the file already saved{1} to the new folder?", mb),
     detail: tr("From: {1}", from) + "\n" + tr("To: {1}", to) + "\n\n" + (files ? tr("Only the files this app saved there move; anything else in that folder stays.") + "\n" : "") +
       tr("Not moving them leaves them where they are; only new files go to the new folder."),
-    buttons: [tr("Move them"), tr("Leave them where they are")] });
+    buttons: c.n > 1 ? [tr("Move them"), tr("Leave them where they are")] : [tr("Move it"), tr("Leave it where it is")] });
   if (r.response !== 0) return { moved: 0, failed: [], left: c.n };
   return files ? moveSome(from, to, files) : moveFiles(from, to);
 }

@@ -2,6 +2,11 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 1.5
+
+- **Fixed:** the Claude features stopped working with the newest Claude models (an error saying "tool_choice: type tool and any are not supported for this model"). They work again; nothing more about you is sent.
+- **Changed:** when there's only one file to move, the question says "Move it" / "Leave it where it is".
+
 ## 1.4
 
 - **⚠ Fixed: changing the files folder could move files that weren't the app's.** In 1.3, after you had picked a folder of your own in Settings (exports folder), changing the folder again offered to move **every** file in that folder, not only this app's. If you pressed **Move them**, those files were moved (never deleted) into the folder you switched to: look there to put them back. Now only the exports the app made there (its export list) move; anything else in a folder you picked stays, and if there's nothing of its own, nothing is asked.
