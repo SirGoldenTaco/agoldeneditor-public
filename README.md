@@ -14,11 +14,11 @@ A video editor with a timeline, and an export queue. For Windows and Linux.
 - **Nothing is switched on at first.** Every switch in Settings starts off (snapping, drafts, preview copies, clip
   pictures and sound shapes in the timeline, remembering recent projects, and the others): turn on what you want.
 
-## Thanks to
+## Special thanks
 
-- **B.K** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): testing and ideas.
-- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): testing and ideas.
-- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): testing and ideas.
+- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): human brain, testing & ideas
+- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): human brain, testing & ideas
+- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): human brain, testing & ideas
 
 ## Preview
 
