@@ -95,6 +95,8 @@ Until ffmpeg is there, the app says so (adding files and exporting need it).
 
 ## Removing it
 
+> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete its settings and the recent-projects list (your project and export files stay). Plain **Uninstall** keeps them, so you get them back if you install the app again.
+
 **From the app:** Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more and shows what will be deleted; nothing happens unless you say Yes. **Reset the app** deletes its settings and opens it again; **Uninstall** removes the app's own file (or, in an unzipped copy, only the files on its own list that are still exactly as built: same name, size and SHA-256), its Start menu shortcuts and starting with Windows; **Uninstall and delete its settings** does both. Folders go only if nothing else is left in them. One plain, visible command window does what only works once the app has closed. Files you saved with it always stay.
 
 **By hand:**
