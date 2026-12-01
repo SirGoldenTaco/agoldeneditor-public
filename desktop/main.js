@@ -81,7 +81,10 @@ ipcMain.handle("update-check", async () => {
   
   try {
     const res = await fetch(RELEASES, { headers: ghHeaders("application/vnd.github+json") });
-    if (!res.ok) return { ok: false, error: "http-" + res.status, current };
+    // why GitHub said no, in words the person can act on: its hourly limit for this network (copies without a key share
+    // 60 checks an hour per network), no release right now (one being published), or a refused key
+    if (!res.ok) return { ok: false, error: (res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0" ? "rate-limit" : "http-" + res.status,
+      reset: Number(res.headers.get("x-ratelimit-reset")) || 0, keyed: !!token, current };
     const rel = await res.json();
     const latest = String(rel.tag_name || "").replace(/^v/, "");
     const asset = (rel.assets || []).find((a) => a.name === EXE_NAME);

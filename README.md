@@ -51,11 +51,15 @@ pictures and sound never leave your computer.
 - **✨ Describe an edit** (only if you turn it on, add your key, and press Do it): your words and the timeline's layout
   (clip names, usually the file names, times and settings) go to Anthropic's API with your key.
 
+## Where your files go
+
+Your exports (voice-overs in its `Recordings` folder) go in your own Windows account's folder, `C:\Users\<you>\aGolden\aGoldenEditor\Files` (Linux: `~/aGolden/aGoldenEditor/Files`), made when the first one is saved. Only your account can open it, so each account on a shared PC has its own. A folder an earlier version used that still holds files keeps being used (nothing moves by itself). **Settings → Change…** picks another folder; **Use the default** goes back. When you change it, the app asks whether to move what's already saved: only the exports it made there (its export list) move; anything else in that folder stays, and if there's nothing of its own, nothing is asked. Settings → **This app's folder** → **Open** shows where the app itself is.
+
 ## What it writes on your computer
 
-- your projects (`.agedit`) where you save them, and exports in Videos/aGoldenEditor (or the folder you choose in
+- your projects (`.agedit`) where you save them, and exports in C:\Users\<you>\aGolden\aGoldenEditor\Files (Linux: ~/aGolden/aGoldenEditor/Files; or the folder you choose in
   Export);
-- voice-overs you record, in Documents/aGoldenEditor/Recordings;
+- voice-overs you record, in C:\Users\<you>\aGolden\aGoldenEditor\Files\Recordings;
 - in the app's own settings folder: its settings, where ffmpeg is if you chose it with Choose a file…, the list of recent projects (only if you turn on **Remember my recent
   projects**; ✕ takes one off), lighter preview copies
   of videos that can't be played as they are (only if you turn that on), and a draft of the open project (every 20
@@ -107,7 +111,7 @@ Until ffmpeg is there, the app says so (adding files and exporting need it).
 
 **By hand:**
 
-**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe`, then `%APPDATA%\aGoldenEditor` and, if you want, your files in `Documents\aGoldenEditor`. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them). If you turned on *Start with Windows*, turn it off first.
+**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe`, then `%APPDATA%\aGoldenEditor` and, if you want, your files in `C:\Users\<you>\aGolden\aGoldenEditor\Files`. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them). If you turned on *Start with Windows*, turn it off first.
 
 **Linux:** Close it and delete `aGoldenEditor.AppImage`, then `~/.config/aGoldenEditor` and, if you want, `~/.local/share/aGolden tools`.
 

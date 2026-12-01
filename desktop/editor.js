@@ -129,7 +129,7 @@ function saveCfg() { try { fs.writeFileSync(cfgFile(), JSON.stringify({ outDir, 
 function remember(p) { if (!keepRecent) return; recent = [p].concat(recent.filter((x) => x.toLowerCase() !== p.toLowerCase())).slice(0, 10); saveCfg(); }
 /* Files you make go to Documents\<the app's name> unless you chose a folder. A folder this app used before (another
    default) stays in use while it holds files, so an update never moves them by itself. */
-const docsDefault = (name, before) => { const def = path.join(app.getPath("documents"), name); if (before && before !== def) { try { if (require("fs").readdirSync(before).length) return before; } catch {} } return def; };
+const docsDefault = (name, before) => require("./savedir").home(name, before);      // C:\aGolden\<app>\Files, or an older folder that still has files
 const outFolder = () => outDir || docsDefault(NAME, path.join(app.getPath("videos"), NAME));
 function freeName(dir, base, ext) { base = String(base || "export").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "export"; let p = path.join(dir, base + "." + ext), i = 2; while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++}).${ext}`); return p; }
 const jpub = (j) => ({ id: j.id, name: j.name, kind: j.kind, status: j.status, pct: j.pct, speed: j.speed, eta: j.eta, error: j.error, out: j.out ? path.basename(j.out) : "", format: j.formatName, used: j.used, size: j.size || 0, took: j.took || 0 });
@@ -224,10 +224,10 @@ exports.start = function (o) {
   h("ed-recent", () => !keepRecent ? [] : recent.filter((p) => fs.existsSync(p)).slice(0, 6).map((p) => ({ path: p, name: path.basename(p).replace(/\.agedit$/i, ""), folder: path.dirname(p) })));
   // ✕ on a recent project: only takes it off the list (the project file stays where it is)
   h("ed-recent-forget", (p) => { recent = recent.filter((x) => x.toLowerCase() !== String(p || "").toLowerCase()); saveCfg(); return true; });
-  // a voice-over recorded in the app: written to Documents\aGoldenEditor\Recordings as a sound file with a proper length, then added like any other file
+  // a voice-over recorded in the app: written to the app's files folder (C:\aGolden\<app>\Files\Recordings, or an older one that still has files) as a sound file with a proper length, then added like any other file
   h("ed-save-recording", async (bytes) => {
     const buf = Buffer.from(bytes); if (buf.length < 200 || buf.length > 2e9) return { error: "The recording is empty." };
-    const dir = path.join(app.getPath("documents"), NAME, "Recordings"); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(require("./savedir").home(NAME, ""), "Recordings"); fs.mkdirSync(dir, { recursive: true });
     const d = new Date(), two = (n) => String(n).padStart(2, "0"), base = `Voice ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}`;
     const raw = path.join(dir, base + ".webm"), out = path.join(dir, base + ".m4a");
     fs.writeFileSync(raw, buf);
@@ -294,7 +294,7 @@ exports.start = function (o) {
   h("ed-queue-show", (id) => { const j = jobs.find((x) => x.id === id); if (j && j.out && fs.existsSync(j.out)) shell.showItemInFolder(j.out); else { fs.mkdirSync(outFolder(), { recursive: true }); shell.openPath(outFolder()); } return true; });
   h("ed-queue-play", (id) => { const j = jobs.find((x) => x.id === id); if (j && j.status === "done" && j.out && fs.existsSync(j.out)) shell.openPath(j.out); return true; });
   h("ed-out-folder", async (pick) => {
-    if (pick === "pick") { const r = await dialog.showOpenDialog(getWin(), { title: "Where exports are saved", defaultPath: outFolder(), properties: ["openDirectory", "createDirectory"] }); if (!r.canceled && r.filePaths[0]) { await require("./savedir").offerMove(outFolder(), r.filePaths[0], getWin()); outDir = r.filePaths[0]; saveCfg(); } }
+    if (pick === "pick") { const r = await dialog.showOpenDialog(getWin(), { title: "Where exports are saved", defaultPath: outFolder(), properties: ["openDirectory", "createDirectory"] }); if (!r.canceled && r.filePaths[0]) { await require("./savedir").offerMove(outFolder(), r.filePaths[0], getWin(), { only: jobs.map((j) => j.out).filter((f) => typeof f === "string" && f) }); outDir = r.filePaths[0]; saveCfg(); } }
     else if (pick === "reset") { outDir = ""; saveCfg(); }
     else if (pick === "open") { fs.mkdirSync(outFolder(), { recursive: true }); shell.openPath(outFolder()); }
     return qstate();
