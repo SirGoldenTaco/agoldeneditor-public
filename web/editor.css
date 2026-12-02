@@ -47,6 +47,9 @@ body.resizing *{cursor:inherit!important}
 #view{max-width:100%;max-height:100%;background:#000;outline:1px solid #23262d}
 .transport{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;flex:none;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--card)}
 .transport button{min-width:38px}
+.pvol{display:inline-flex;align-items:center;gap:8px;margin-left:10px;font-size:12px;color:var(--dim)}
+.pvol input{width:110px;accent-color:var(--gold,#e3b341);margin:0}
+.pvol b{min-width:38px;color:var(--text);font-weight:600;text-align:right}
 .tc{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--dim);margin-left:8px}
 
 .cropov{position:absolute;inset:0;background:#06070a;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}

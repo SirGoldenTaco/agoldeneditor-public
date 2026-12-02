@@ -333,9 +333,13 @@ let T = 0, playing = false, playFrom = 0, playAt = 0, recording = false;
 function sizeView() { const k = OPT.half ? 0.5 : 1, w = Math.max(2, Math.round(P.w * k)), h = Math.max(2, Math.round(P.h * k)); if (recording) return; if (view.width !== w || view.height !== h) { view.width = w; view.height = h; } drawFrame(); }
 const players = new Map();        // clip id -> { el, kind, gain, src }
 let AC = null, master = null, recDest = null;
+// Preview volume: how loud the monitor plays on this device only. Never part of the project or of an export.
+let PVOL = 1; try { const v = parseFloat(localStorage.getItem("ed-preview-vol")); if (v >= 0 && v <= 1) PVOL = v; } catch (e) {}
+function setPreviewVol(v, keep) { PVOL = clamp(v, 0, 1); if (master) master.gain.value = PVOL; if (keep) { try { localStorage.setItem("ed-preview-vol", String(PVOL)); } catch (e) {} }
+  const i = $("pVol"), n = $("pVolN"); if (i && +i.value !== Math.round(PVOL * 100)) i.value = Math.round(PVOL * 100); if (n) n.textContent = Math.round(PVOL * 100) + "%"; }
 function audioCtx() {
   if (AC) return AC;
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); } catch (e) { AC = null; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = PVOL; master.connect(AC.destination); } catch (e) { AC = null; }
   return AC;
 }
 function playerFor(c) {
@@ -377,7 +381,7 @@ function syncPlayers(force) {
     if (p.kind === "image") continue;
     const e = p.el, want = clamp(srcTime(c, Math.max(T, c.start)), 0, Math.max(0, (e.duration || 1e9) - 0.02)), silent = c.mute || tr.muted || (tr.type === "video" && tr.hidden);
     const vol = silent ? 0 : Math.max(0, c.vol) * fadeAt(c, T, tr, true);
-    if (p.gain) { p.gain.gain.value = active ? vol : 0; e.muted = false; e.volume = 1; } else { e.muted = !active || vol <= 0; e.volume = clamp(vol, 0, 1); }
+    if (p.gain) { p.gain.gain.value = active ? vol : 0; e.muted = false; e.volume = 1; } else { e.muted = !active || vol <= 0; e.volume = clamp(vol * PVOL, 0, 1); }
     try { e.playbackRate = clamp(c.speed || 1, 0.07, 16); } catch (err) {}
     if (playing && active) {
       if (e.paused) { if (Math.abs(e.currentTime - want) > 0.05) e.currentTime = want; e.play().catch(() => {}); }
@@ -1079,6 +1083,7 @@ applyLayout();
 /* ---- buttons and keys ---- */
 $("bImport").onclick = importMedia; $("bText").onclick = addText; $("bSolid").onclick = addSolid;
 $("aFreeze").onclick = freezeFrame; $("aGaps").onclick = closeGaps; $("aMark").onclick = toggleMarker; $("aIn").onclick = () => setRange("in"); $("aOut").onclick = () => setRange("out"); $("aNoRange").onclick = () => setRange("");
+$("pVol").oninput = (e) => setPreviewVol(+e.target.value / 100, true); setPreviewVol(PVOL);
 $("tShot").onclick = saveFrame; if (DROID) $("tShot").hidden = true;
 $("bNew").onclick = newProject; $("bOpen").onclick = () => openProject(); $("bSave").onclick = () => saveProject(false); $("bSaveAs").onclick = () => saveProject(true);
 if (!WIN) $("bSaveAs").hidden = true;
@@ -1090,7 +1095,8 @@ $("aTrackV").onclick = () => addTrack("video"); $("aTrackA").onclick = () => add
 $("zIn").onclick = () => setZoom(pps * 1.4, true); $("zOut").onclick = () => setZoom(pps / 1.4, true); $("zFit").onclick = fitZoom;
 function setTool(t) { tool = t; $("toolSel").classList.toggle("on", t === "sel"); $("toolCut").classList.toggle("on", t === "cut"); document.body.classList.toggle("razor", t === "cut"); }
 $("toolSel").onclick = () => setTool("sel"); $("toolCut").onclick = () => setTool("cut");
-lanes.addEventListener("wheel", (e) => { if (e.ctrlKey || e.altKey) { e.preventDefault(); e.stopPropagation(); setZoom(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), true); } }, { passive: false, capture: true });
+// Ctrl (or Alt) + wheel anywhere on the timeline: zoom in and out
+$("tl").addEventListener("wheel", (e) => { if (e.ctrlKey || e.altKey) { e.preventDefault(); e.stopPropagation(); setZoom(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), true); } }, { passive: false, capture: true });
 document.addEventListener("keydown", (e) => {
   if ($("edit").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey; let used = true;

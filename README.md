@@ -42,6 +42,9 @@ Download the newest file from [Releases](https://github.com/SirGoldenTaco/agolde
 
 The app checks for updates only when you ask (Settings → Check for updates), or each time it opens if you turn that on. A new version it finds is installed only when you press Update, unless you turn on **Install right away when I press Check for updates** (Settings → Updates, off at first).
 
+The .exe and the AppImage run from any folder you put them in, and you can move them any time: what the app keeps is in
+its own folder (see [Where it keeps things](#where-it-keeps-things)), never next to it.
+
 ## What it sends over the internet
 
 By itself: nothing. Nothing is loaded from the internet when it opens (the spell checker is off). Your videos,
@@ -51,17 +54,34 @@ pictures and sound never leave your computer.
   Releases page for the newest version.
 - **✨ Describe an edit** (only if you turn it on, add your key, and press Do it): your words and the timeline's layout
   (clip names, usually the file names, times and settings) go to Anthropic's API with your key.
+- **The aGoldenHub card and bar** (Settings → aGoldenHub): the card shows one of the other public aGolden apps, with a link to
+  [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public); **Show the aGoldenHub bar at the bottom of the app** (off at first) adds a bar that goes through them. Both are
+  plain links: nothing is loaded or sent until you click one.
 
-## Where your files go
+## Where it keeps things
 
-Your exports (voice-overs in its `Recordings` folder) go in your own Windows account's folder, `C:\Users\<you>\aGolden\aGoldenEditor\Files` (Linux: `~/aGolden/aGoldenEditor/Files`), made when the first one is saved. Only your account can open it, so each account on a shared PC has its own. A folder an earlier version used that still holds files keeps being used (nothing moves by itself). **Settings → Change…** picks another folder; **Use the default** goes back. When you change it, the app asks whether to move what's already saved: only the exports it made there (its export list) move; anything else in that folder stays, and if there's nothing of its own, nothing is asked. Settings → **This app's folder** → **Open** shows where the app itself is.
+- **Windows:** everything the app keeps is in one folder of your own Windows account, `C:\Users\<you>\aGolden\aGoldenEditor`:
+  `Settings` (its settings, the recent-projects list if you turn it on, preview copies, the draft of the open project, the preview volume, your Claude API key if you add one), `Files` (your exports and voice-overs (`Files\Recordings`), unless you pick another folder) and, if the app needs a helper program, `bin` (checked against its
+  SHA-256 before every start; nothing is run from a temporary folder). Only your account can open it, so each account
+  on a shared PC has its own.
+- **Linux:** the same, in `~/aGolden/aGoldenEditor`.
+- **The .exe (or AppImage) can sit in any folder** and you can move it any time: nothing depends on where it is. It never
+  moves by itself.
+- **Coming from an earlier version:** its settings are moved here once from `%APPDATA%\aGoldenEditor` (Linux `~/.config/aGoldenEditor`);
+  the old folder is removed only after the copy is checked. A files folder an earlier version used that still holds
+  files keeps being used (nothing moves by itself).
+- **Keys (your Claude API key) are kept encrypted:** on Windows with Windows' own protection for your account (DPAPI), on Linux in the
+  system keyring (without a keyring: only while the app runs, so you enter it again next time).
+  One an earlier version kept in plain text is encrypted the first time it's read.
+
+**Settings → Change…** picks another folder; **Use the default** goes back. When you change it, the app asks whether to move what's already saved: only the exports it made there (its export list) move; anything else in that folder stays, and if there's nothing of its own, nothing is asked. Settings → **This app's folder** → **Open** shows where the app itself is.
 
 ## What it writes on your computer
 
 - your projects (`.agedit`) where you save them, and exports in C:\Users\<you>\aGolden\aGoldenEditor\Files (Linux: ~/aGolden/aGoldenEditor/Files; or the folder you choose in
   Export);
 - voice-overs you record, in C:\Users\<you>\aGolden\aGoldenEditor\Files\Recordings;
-- in the app's own settings folder: its settings, where ffmpeg is if you chose it with Choose a file…, the list of recent projects (only if you turn on **Remember my recent
+- in its `Settings` folder: its settings, where ffmpeg is if you chose it with Choose a file…, the list of recent projects (only if you turn on **Remember my recent
   projects**; ✕ takes one off), lighter preview copies
   of videos that can't be played as they are (only if you turn that on), and a draft of the open project (every 20
   seconds only if you turn that on, or when you choose Save as draft before closing).
@@ -83,6 +103,14 @@ licence (the GNU GPL).
 - **Linux:** install it with your system's package manager (for example `sudo apt install ffmpeg`).
 
 Until ffmpeg is there, the app says so (adding files and exporting need it).
+
+## Pop-ups and command windows
+
+Every question and message is the app's own pop-up, in its own look. A command window shows only in two cases, and an
+in-app pop-up says so first, with what it does: while an update installs (**Update to v…**, **Force update**, or
+**Install right away when I press Check for updates**: Windows' own command prompt waits for the app to close, puts the
+new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
+in the Danger zone (it finishes the job once the app has closed).
 
 ## Checking it yourself
 
@@ -106,15 +134,25 @@ Until ffmpeg is there, the app says so (adding files and exporting need it).
 
 ## Removing it
 
-> ⚠️ **Reset the app** and **Uninstall and delete its settings** can't be undone: they delete its settings and the recent-projects list (your project and export files stay). Plain **Uninstall** keeps them, so you get them back if you install the app again.
+> ⚠️ **Reset the app** and **Uninstall** can't be undone: they delete its settings, the recent-projects list, the project draft and your Claude API key (your project files stay where you saved them). **Files you saved stay** unless you tick the box below.
 
-**From the app:** Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app asks once more and shows what will be deleted; nothing happens unless you say Yes. **Reset the app** deletes its settings and opens it again; **Uninstall** removes the app's own file (or, in an unzipped copy, only the files on its own list that are still exactly as built: same name, size and SHA-256), its Start menu shortcuts and starting with Windows; **Uninstall and delete its settings** does both. Folders go only if nothing else is left in them. One plain, visible command window does what only works once the app has closed. Files you saved with it always stay.
+**From the app:** Settings → **Danger zone** (dark red, folded until you open it). Press a button 3 times, then the app
+asks once more and shows exactly what goes and what stays; nothing happens unless you say Yes.
+
+- **Reset the app** empties its `Settings` folder and opens it again.
+- **Uninstall** removes its `Settings` and `bin`, its shortcuts and starting with Windows (Linux: at sign-in), then tells you
+  where the .exe is (it is deleted too only when it sits inside the app's folder; otherwise delete it yourself).
+  **Exports and voice-overs stay**, unless you tick **Also delete my saved files (N files, X MB)** (unticked at first). A folder you
+  picked yourself always stays. The app's folder goes only if nothing is left in it.
 
 **By hand:**
 
-**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe`, then `%APPDATA%\aGoldenEditor` and, if you want, your files in `C:\Users\<you>\aGolden\aGoldenEditor\Files`. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them). If you turned on *Start with Windows*, turn it off first.
+**Windows:** Close it (also from the tray) and delete `aGoldenEditor.exe` wherever you put it, then `C:\Users\<you>\aGolden\aGoldenEditor`
+(its `Files` folder holds what you saved: keep it if you want it). If you turned on *Start with Windows*, turn it off first. Tools you got with *Get it* are in `%LOCALAPPDATA%\aGolden tools` (other aGolden apps use them too: delete it only if none needs them).
 
-**Linux:** Close it and delete `aGoldenEditor.AppImage`, then `~/.config/aGoldenEditor` and, if you want, `~/.local/share/aGolden tools`.
+**Linux:** Close it (also from the tray) and delete `aGoldenEditor.AppImage`, then `~/aGolden/aGoldenEditor`. If you turned on *Start when I sign in*,
+turn it off first (or delete its file in `~/.config/autostart`). A key kept in your system keyring stays there until you remove
+it with your desktop's keyring app. Tools are in `~/.local/share/aGolden tools`.
 
 ## What changed
 

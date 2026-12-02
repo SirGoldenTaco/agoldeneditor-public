@@ -3,6 +3,7 @@
 require("./self").clean();
 const { app, BrowserWindow, ipcMain, shell, protocol } = require("electron");
 require("electron").app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google when the app opens
+require("./home").setup();      // everything in C:\Users\<you>\aGolden\<app> (Settings, Files, bin), wherever the .exe is; the old settings folder is moved there once
 
 // media files reach the page through their own address (agmedia://), so the picture can be drawn and seeked like any web video
 protocol.registerSchemesAsPrivileged([{ scheme: "agmedia", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true, bypassCSP: true } }]);
@@ -47,6 +48,7 @@ function createWindow() {
     icon: path.join(__dirname, "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  try { win.removeMenu(); } catch (e) {}          // no menu bar at all: Alt (used with the mouse on the timeline) never makes one flash
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   // The app never leaves its own page: a dropped file or a link must not replace it
   win.webContents.on("will-navigate", (e, url) => { if (String(url).split("#")[0] === String(win.webContents.getURL()).split("#")[0]) return;      // the page reloading itself (a new language): allowed

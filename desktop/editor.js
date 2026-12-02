@@ -193,15 +193,17 @@ async function startNext() {
 }
 
 /* ---- closing with unsaved changes ---- */
-let dirty = false, closing = false;
+let dirty = false, closing = false, asking = false;
 exports.guard = function (win) {
   win.on("close", (e) => {
     if (closing || !dirty || !win.isVisible()) return;
     e.preventDefault();
-    const pick = dialog.showMessageBoxSync(win, { type: "question", title: NAME, message: "This project has changes that aren't saved.", detail: "Save: writes the project file.\nSave as draft: keeps it for next time without touching the project file.", buttons: ["Save", "Save as draft", "Don't save", "Cancel"], defaultId: 0, cancelId: 3, noLink: true });
-    if (pick === 3) return;
-    if (pick === 2) { closing = true; win.close(); return; }
-    tell("ed-save-and-close", pick === 0 ? "save" : "draft");       // the page saves, then says "ed-closed"
+    if (asking) return; asking = true;      // the app's own pop-up answers later (the window stays until then)
+    require("./agdialog").box(win, { type: "question", title: NAME, message: "This project has changes that aren't saved.", detail: "Save: writes the project file.\nSave as draft: keeps it for next time without touching the project file.", buttons: ["Save", "Save as draft", "Don't save", "Cancel"], defaultId: 0, cancelId: 3, noLink: true }).then((x) => { asking = false; const pick = x.response;
+      if (pick === 3) return;
+      if (pick === 2) { closing = true; win.close(); return; }
+      tell("ed-save-and-close", pick === 0 ? "save" : "draft");       // the page saves, then says "ed-closed"
+    });
   });
 };
 

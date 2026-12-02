@@ -114,7 +114,7 @@ function startRecord() {
   pause(); const ac = audioCtx(); if (ac && ac.state === "suspended") ac.resume();
   recording = false; view.width = Math.round(P.w / 2) * 2; view.height = Math.round(P.h / 2) * 2; recording = true;      // full size while recording, whatever the preview setting
   const stream = view.captureStream(P.fps), chunks = [];
-  if (ac) { recDest = ac.createMediaStreamDestination(); master.disconnect(); master.connect(recDest); recDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); }      // the sound goes into the recording, not the speaker
+  if (ac) { recDest = ac.createMediaStreamDestination(); master.disconnect(); master.gain.value = 1; master.connect(recDest); recDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); }      // the sound goes into the recording at full level (the preview volume never counts), not the speaker
   const px = view.width * view.height, bits = Math.round(px * P.fps * (X.rq === "high" ? 0.16 : X.rq === "medium" ? 0.09 : 0.05));
   const mr = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: clamp(bits, 800000, 60000000), audioBitsPerSecond: 192000 });
   mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -129,7 +129,7 @@ function stopRecord(cancel) {
 }
 async function finishRecord(blob, ext) {
   const was = rec; rec = null; recording = false;
-  if (AC && recDest) { try { master.disconnect(); master.connect(AC.destination); } catch (e) {} recDest = null; }
+  if (AC && recDest) { try { master.disconnect(); master.gain.value = PVOL; master.connect(AC.destination); } catch (e) {} recDest = null; }
   sizeView(); seek(0); drawExport();
   if (!blob || !was || was.cancelled) { toast("Export stopped"); return; }
   const name = (expName.trim() || projName || "export").replace(/[<>:"/\\|?*]/g, " ") + "." + ext;
