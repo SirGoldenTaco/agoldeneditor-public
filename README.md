@@ -112,6 +112,8 @@ in-app pop-up says so first, with what it does: while an update installs (**Upda
 new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
 in the Danger zone (it finishes the job once the app has closed).
 
+The **Quit …?** question (shown when **Ask before quitting** is on) has a **Don't ask again** box: ticking it and pressing **Quit** turns **Ask before quitting** off, and Settings turns it back on. No other pop-up has such a box; the Danger zone and anything that moves or deletes files ask every time.
+
 ## Checking it yourself
 
 

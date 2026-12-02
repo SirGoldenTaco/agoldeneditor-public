@@ -4,7 +4,11 @@ body{max-width:none;padding:8px 10px 10px;display:flex;flex-direction:column;ove
 h1{margin:2px 2px 8px}
 .tabs{margin:0 0 8px;flex:none}
 .tabs button{padding:7px 6px}
-#tab-set{overflow:auto;flex:1;min-height:0;max-width:900px;width:100%;margin:0 auto}
+#tab-set{overflow:auto;flex:1;min-height:0;width:100%;margin:0 auto}
+/* Settings in columns (wide windows): columns only stack downwards in a box as tall as its content. A box with a
+   fixed height that scrolls by itself pushes the extra cards into more columns off to the right, out of view.
+   So on a wide window Settings takes the height it needs and the page scrolls instead. */
+@media (min-width:1100px){#tab-set.ag-secroot:not([hidden]){flex:0 0 auto;overflow:visible;min-height:auto}body:has(#tab-set.ag-secroot:not([hidden])){overflow-y:auto!important}}
 #edit,#exp{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 #edit[hidden],#exp[hidden]{display:none}
 button.small{padding:6px 11px;font-size:13.5px;border-radius:8px}
