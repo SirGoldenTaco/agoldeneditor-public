@@ -76,6 +76,8 @@ pictures and sound never leave your computer.
 
 **Settings → Change…** picks another folder; **Use the default** goes back. When you change it, the app asks whether to move what's already saved: only the exports it made there (its export list) move; anything else in that folder stays, and if there's nothing of its own, nothing is asked. Settings → **This app's folder** → **Open** shows where the app itself is.
 
+**A note from aGoldenHub (Windows).** Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub bring the window up itself (the app sits in the tray, for example): the Hub writes `C:\Users\<you>\aGolden\aGoldenEditor\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online.
+
 ## What it writes on your computer
 
 - your projects (`.agedit`) where you save them, and exports in C:\Users\<you>\aGolden\aGoldenEditor\Files (Linux: ~/aGolden/aGoldenEditor/Files; or the folder you choose in
