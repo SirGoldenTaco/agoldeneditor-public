@@ -35,7 +35,6 @@
       "toolfind.js",
       "render.js",
       "icon.png",
-      "update-config.json",
       "web/**/*"
     ],
     "directories": {

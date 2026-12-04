@@ -98,6 +98,9 @@ licence (the GNU GPL).
   (GitHub; that page shows how each build is made and from which sources), checks it against the SHA-256 GitHub
   gives for that file, and unpacks `ffmpeg.exe` and `ffprobe.exe` (with the build's licence) into the app's own
   folder. Nothing is installed in Windows.
+  Unpacking uses Windows' own `tar.exe` (in `System32`); if that fails, Windows PowerShell's `Expand-Archive` is tried. Both are part of
+  Windows, run hidden, and nothing more is sent over the internet. If neither works, the message says what each one answered and
+  where the downloaded file is kept, so you can unpack it yourself and use **Choose a file…** (that message is in English only for now).
 - ffmpeg from **Get it** is kept in one folder, `%LOCALAPPDATA%\aGolden tools` (Linux: `~/.local/share/aGolden tools`). Other aGolden apps use the same folder, so ffmpeg you got in one of them is found by the others: get it once. It is looked in first, then the file you chose, the usual install folders and PATH.
 - **Already have ffmpeg?** The app also finds it in its usual install folders, in the folders of winget, Chocolatey and
   Scoop, and on your PATH. Or press **Choose a file…** (Settings → Tools) to point at your copy (remembered on this

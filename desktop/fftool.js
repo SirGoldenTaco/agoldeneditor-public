@@ -9,6 +9,26 @@
 const { app, ipcMain, shell } = require("electron");
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const { execFile } = require("child_process");
+/* Unpacks a downloaded archive. Windows' own tar is called by its full path: a different tar.exe earlier on the PATH
+   (Git and other tools install one) can't read .zip files. If that fails and it is a .zip, Windows PowerShell's
+   Expand-Archive is tried. A failure says what each one answered and where the downloaded file is kept, so it can be
+   unpacked by hand and picked with Choose a file. */
+function agUnpack(file, dest) {
+  const W = process.platform === "win32", sys = path.join(process.env.SystemRoot || process.env.WINDIR || "C:\\Windows", "System32");
+  const run = (cmd, args, env) => new Promise((res) => { try { execFile(cmd, args, { windowsHide: true, timeout: 600000, env: Object.assign({}, process.env, env || {}) }, (err, so, se) => res(err ? String(String(se || "").trim().split(/\r?\n/).filter(Boolean).pop() || (err.code === "ENOENT" ? "not found on this PC" : err.code || err.message) || "failed").slice(0, 220) : "")); } catch (e) { res(String(e.message || e).slice(0, 220)); } });
+  return (async () => {
+    const why = [], t = await run(W ? path.join(sys, "tar.exe") : "tar", ["-xf", file, "-C", dest]);
+    if (!t) return;
+    why.push("tar: " + t);
+    if (W && /\.zip$/i.test(file)) {
+      try { fs.rmSync(dest, { recursive: true, force: true }); fs.mkdirSync(dest, { recursive: true }); } catch {}
+      const p = await run(path.join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath $env:AG_UNPACK_FILE -DestinationPath $env:AG_UNPACK_DEST -Force"], { AG_UNPACK_FILE: file, AG_UNPACK_DEST: dest });
+      if (!p) return;
+      why.push("PowerShell: " + p);
+    }
+    throw new Error("Couldn't unpack it. " + why.join(" · ") + ". The downloaded file is kept here: " + file + " (unpack it yourself, then use Choose a file…).");
+  })();
+}
 const WIN = process.platform === "win32", EXE = WIN ? "ffmpeg.exe" : "ffmpeg";
 const toolsDir = () => { if (!tf) tf = require("./toolfind")(app); return path.join(tf.dir(), "ffmpeg"); };        // the tools folder every aGolden app shares
 
@@ -56,7 +76,7 @@ async function get(e) {
     say(100, "Unpacking…");
     const into = toolsDir(), tmp = into + ".new";
     fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
-    await new Promise((ok, no) => execFile("tar.exe", ["-xf", file, "-C", tmp], { windowsHide: true, timeout: 600000 }, (err) => (err ? no(new Error("Couldn't unpack it.")) : ok())));
+    await agUnpack(file, tmp);
     const found = {};
     (function walk(d) { for (const n of fs.readdirSync(d)) { const p = path.join(d, n); if (fs.statSync(p).isDirectory()) walk(p); else if (/^(ffmpeg|ffprobe)\.exe$/i.test(n) && !found[n.toLowerCase()]) found[n.toLowerCase()] = p; else if (/^license(\.txt)?$/i.test(n) && !found.lic) found.lic = p; } })(tmp);
     if (!found["ffmpeg.exe"]) throw new Error("ffmpeg.exe wasn't in the download.");

@@ -145,7 +145,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
 </head>
 <body>
 <div id="upd"></div>
-<h1><span>a<b>Golden</b>Editor</span><span class="who" id="who"></span></h1>
+<h1><span>a<b>Golden</b>Editor</span></h1>
 <div class="tabs" id="agTabs"><button type="button" data-t="edit" class="on">Edit</button><button type="button" data-t="exp">Export</button><button type="button" data-t="set">Settings</button></div>
 <section id="tab-set" hidden>
 <div class="card" id="setCard" style="margin-bottom:10px">
@@ -608,7 +608,6 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       for (var i = 0; i < box.children.length; i++) {
         var c = box.children[i];
         if (c.id === "ag-setup-card" || c.hasAttribute("data-ag-nosetup") || c.tagName === "SCRIPT" || c.tagName === "STYLE" || !shown(c)) continue;
-        if (c.id === "signin" || /(^|\s)signin(\s|$)/.test(c.className || "")) continue;
         var isCard = /(^|\s)card(\s|$)/.test(c.className || "") || c.tagName === "SECTION" || c.tagName === "FIELDSET";
         if (!isHead(c) && /^(DIV|SECTION)$/.test(c.tagName) && c.querySelector(":scope > .card")) { flush(); walk(c); continue; }      // a box that holds cards (the Updates card inside another one: its own screen)
         if (isCard) {
@@ -870,7 +869,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
     AGB.order(root);      // above the Danger zone and Updates
   }
   /* apps that only draw Settings when it's opened: its tab is opened for the setup, and the screen the app was on comes
-     back after (an app that needs signing in first: the setup waits until Settings is there) */
+     back after */
   var cameFrom = null, triedNav = false;
   function settingsNav() {
     var all = document.querySelectorAll("[data-tab],[data-view],[data-page],nav button,nav a,#tabs>*,#nav>*,.tabs>*,[role=tab]");
@@ -1154,7 +1153,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
       var N = g("NATIVE"), U = g("updUI");
       if (!N.kind) return FR ? "Les mises à jour passent par l'app Windows ou Android." : "Updates come through the Windows or Android app.";
       var r = (await N.checkUpdate()) || { ok: false };
-      if (!r.ok) return T.fail + (r.error === "no-token" ? "update checks aren't set up in this build." : "couldn't reach GitHub.");
+      if (!r.ok) return T.fail + "couldn't reach GitHub.";
       U.latest = r.latest; U.info = r.info || null; U.current = r.current; U.availNow = true;
       await g("installUpdate")(); return U.txt ? U.txt.textContent : "";
     }
