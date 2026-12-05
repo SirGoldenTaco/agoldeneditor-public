@@ -111,7 +111,7 @@ function probe(m) {
 async function needProxy(m) {
   if (!WIN || m.useProxy || m.proxying) { if (!WIN) { m.cant = true; drawBin(); toast(m.name + " can't be played here. Convert it to MP4 (H.264) first.", 6000); } return; }
   if (!OPT.proxy) { m.cant = true; drawBin(); toast(m.name + " can't be previewed as it is. Turn on preview copies in Settings.", 6000); return; }
-  m.proxying = 1; drawBin(); alog("preview copy needed: " + m.name + " (" + (m.vcodec || "?") + ")");
+  m.proxying = 1; drawBin();
   const r = await window.ed.proxy(m.id);
   m.proxying = 0;
   if (r && r.ok) { m.useProxy = true; dropPlayers(); probe(m); syncPlayers(true); toast("Preview copy ready: " + m.name); } else { m.cant = true; toast((r && r.error) || "Couldn't make a preview copy.", 5000); }
@@ -207,7 +207,7 @@ async function addClipFromMedia(m, at, tr) {
         if (!atr) { atr = { id: uid(), type: "audio", name: "A" + (P.tracks.filter((t) => t.type === "audio").length + 1), clips: [] }; P.tracks.push(atr); }
         a.start = v.start; atr.clips.push(a); sel = v.id;
       });
-      alog("clip added: video + sound separately"); return;
+ return;
     }
   }
   const type = m.kind === "audio" ? "audio" : "video";
@@ -217,7 +217,7 @@ async function addClipFromMedia(m, at, tr) {
   const dur = m.kind === "image" ? 5 : Math.max(frame(), m.dur || 5);
   const c = Object.assign({ id: uid(), media: m.id, kind: m.kind, name: m.name, msize: m.size || 0, start: 0, in: 0, dur }, DEF);
   change(() => { c.start = snapF(freeSpot(tr, c, at, dur)); tr.clips.push(c); sel = c.id; });
-  alog("clip added: " + m.kind);
+
 }
 function addText() {
   const tr = P.tracks.find((t) => t.type === "video"); if (!tr) return;
@@ -276,7 +276,7 @@ function removeSilences(c) {
     sel = null; more = new Set();
   });
   toast("Removed " + (segs.length - 1 + (segs[0][0] > a0 + 0.2 ? 1 : 0) + (segs[segs.length - 1][1] < a1 - 0.2 ? 1 : 0)) + " quiet part(s): " + (cut / c.speed).toFixed(1) + " s shorter", 4500);
-  alog("silences removed: " + segs.length + " pieces");
+
 }
 function closeGaps() {
   const c = sel && clipById(sel), rows2 = c ? [trackOf(c)] : P.tracks.filter((tr) => !tr.locked);
@@ -1004,7 +1004,7 @@ async function offerDraft() {
 // a project file opened from Windows (double-click): it opens here, in the copy that is already running
 if (WIN) window.ed.onOpenFile(async (file) => {
   if (dirty && !(await askLeave())) return;
-  const r = await window.ed.openProject(file); if (r && r.ok) { agTab("edit"); await loadSerial(r.json, r.path, r.name); alog("project opened from Windows"); } else toast((r && r.error) || "Couldn't open that project", 5000);
+  const r = await window.ed.openProject(file); if (r && r.ok) { agTab("edit"); await loadSerial(r.json, r.path, r.name); } else toast((r && r.error) || "Couldn't open that project", 5000);
 });
 if (WIN) window.ed.onSaveAndClose(async (how) => { const ok = how === "draft" ? (await saveDraft(), true) : await saveProject(false); if (ok) window.ed.closed(); });
 
@@ -1049,7 +1049,7 @@ async function recordVoice() {
     if (WIN) { const r = await window.ed.saveRecording(await blob.arrayBuffer()); await place(addMedia(r)); }
     else { const f = new File([blob], "Voice " + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + (/mp4/.test(type) ? ".m4a" : ".webm"), { type: blob.type }); const n0 = MEDIA.size; addFiles([f]); const t0 = Date.now(), wait = setInterval(() => { if (MEDIA.size > n0 || Date.now() - t0 > 8000) { clearInterval(wait); place([...MEDIA.values()].pop()); } }, 200); }
   };
-  voice = { mr }; mr.start(500); $("bVoice").classList.add("rec"); $("bVoice").textContent = "Stop recording"; toast("Recording… press Stop recording when you're done", 3500); alog("voice recording started");
+  voice = { mr }; mr.start(500); $("bVoice").classList.add("rec"); $("bVoice").textContent = "Stop recording"; toast("Recording… press Stop recording when you're done", 3500);
   if (total() > 0 && T < total() - 0.1) play();
 }
 $("bVoice").onclick = recordVoice; if (DROID || !(navigator.mediaDevices && window.MediaRecorder)) $("bVoice").hidden = true;
@@ -1128,7 +1128,6 @@ window.addEventListener("beforeunload", (e) => { if (!WIN && dirty) { saveDraft(
 initUpdates();
 setDirty(false); sizeView(); drawBin(); refresh(); fitZoom(); offerDraft();
 if (DROID) takeSharedFiles().then((f) => { if (f && f.length) addFiles(f); }).catch(() => {});      // files shared to the app from another app
-alog("opened" + (WIN ? (/Linux/.test(navigator.userAgent) ? " on Linux" : " on Windows") : ""));
 
 
 /* ---- ✨ Describe an edit: Claude reads the timeline (clip names, rows, times and settings, never the media itself) and
@@ -1219,10 +1218,10 @@ async function aiEdit() {
         }
         else if (e.op === "close_gaps") { P.tracks.filter((tr) => !tr.locked).forEach((tr) => { let at = 0; tr.clips.slice().sort((x, y) => x.start - y.start).forEach((o) => { o.start = snapF(at); at = o.start + o.dur; }); }); done++; }
         else if (e.op === "marker" && num(e.at) >= 0) { P.markers = P.markers || []; P.markers.push(snapF(e.at)); P.markers.sort((x, y) => x - y); done++; }
-      } catch (x) { alog("ai edit skipped: " + e.op + " " + x.message); }
+      } catch (x) { }
     }
   });
-  alog("ai edit: " + edits.length + " asked, " + done + " done");
+
   toast("✨ " + (a.explain || "Done.") + (done ? " (Undo takes it back.)" : ""), 7000);
   if (done) $("aiWant").value = "";
 }

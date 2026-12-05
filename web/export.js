@@ -70,12 +70,12 @@ async function queueTimeline() {
   const e = exportProject(); if (e.missing.length) { toast("Missing file: " + e.missing[0] + ". Add it again in Media first.", 5000); return; }
   const r = await window.ed.queueAdd({ kind: "timeline", name: expName.trim() || projName, project: e.project, settings: Object.assign(settingsNow(), { range: rangeNow() }), start: OPT.startQ });
   if (!r || !r.ok) { toast((r && r.error) || "Couldn't add it", 5000); return; }
-  toast(OPT.startQ ? "Exporting…" : "Added to the queue"); alog("export queued: timeline " + X.format);
+  toast(OPT.startQ ? "Exporting…" : "Added to the queue");
 }
 async function queueFiles() {
   const list = await window.ed.importMedia(); let n = 0;
   for (const m of list || []) { if (m.error) { toast(m.name + ": " + m.error, 4000); continue; } const r = await window.ed.queueAdd({ kind: "file", name: m.name.replace(/\.[^.]+$/, ""), media: m.id, settings: settingsNow(), start: OPT.startQ }); if (r && r.ok) n++; else toast((r && r.error) || "Couldn't add " + m.name, 4000); }
-  if (n) { toast(n + " file" + (n > 1 ? "s" : "") + " added to the queue"); alog("export queued: " + n + " files " + X.format); }
+  if (n) { toast(n + " file" + (n > 1 ? "s" : "") + " added to the queue"); }
 }
 const etaText = (s) => (s > 3600 ? Math.floor(s / 3600) + " h " + Math.round((s % 3600) / 60) + " min" : s > 90 ? Math.round(s / 60) + " min" : Math.max(1, Math.round(s)) + " s");
 function drawQueue() {
@@ -96,7 +96,7 @@ function drawQueue() {
   const mk = (t, a) => { const b = el("button", "ghost small", t); b.onclick = async () => { takeQ(await window.ed.outFolder(a)); }; f.appendChild(b); };
   mk("Open", "open"); mk("Change", "pick");
 }
-function takeQ(s) { if (!s || !s.jobs) return; (s.log || []).forEach((l) => alog("ed: " + l)); const done = s.jobs.filter((j) => j.status === "done").length, was = QS.jobs.filter((j) => j.status === "done").length; QS = s; drawQueue(); if (done > was && $("exp").hidden) toast("Export finished: " + s.jobs.filter((j) => j.status === "done").pop().out, 4000); }
+function takeQ(s) { if (!s || !s.jobs) return; (s.log || []).forEach((l) => {}); const done = s.jobs.filter((j) => j.status === "done").length, was = QS.jobs.filter((j) => j.status === "done").length; QS = s; drawQueue(); if (done > was && $("exp").hidden) toast("Export finished: " + s.jobs.filter((j) => j.status === "done").pop().out, 4000); }
 
 /* ---- phone: the timeline is recorded while it plays ---- */
 let rec = null;
@@ -120,7 +120,7 @@ function startRecord() {
   mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   mr.onstop = () => finishRecord(new Blob(chunks, { type: type.split(";")[0] }), /mp4/.test(type) ? "mp4" : "webm");
   rec = { mr, cancelled: false, timer: setInterval(() => { const s = $("recState"); if (s) s.textContent = "Recording… " + Math.floor(T * 100 / Math.max(0.01, total())) + "%"; }, 400) };
-  dropPlayers(); seek(0); mr.start(1000); drawExport(); alog("record export start: " + type);
+  dropPlayers(); seek(0); mr.start(1000); drawExport();
   setTimeout(() => { window.onPlayEnd = () => stopRecord(false); play(); }, 350);
 }
 function stopRecord(cancel) {
@@ -139,14 +139,14 @@ async function finishRecord(blob, ext) {
       const buf = new Uint8Array(await blob.slice(at, at + 786432).arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 32768) s += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
       if (!window.AndroidNative.saveChunk(id, btoa(s))) { toast("Couldn't save the file."); return; }
     }
-    const where = window.AndroidNative.saveEnd(id); toast(where ? "Saved in " + where : "Couldn't save the file.", 5000); alog("record export saved: " + fmtSize(blob.size));
+    const where = window.AndroidNative.saveEnd(id); toast(where ? "Saved in " + where : "Couldn't save the file.", 5000);
   } else { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Saved: " + name, 4000); }
 }
 
 /* ---- start ---- */
 // what this PC can encode: asked again when ffmpeg changes (Settings → Tools: Get it, Use another file…, Forget my
 // choice, Check again) and when the Export tab opens without a working ffmpeg, so it's found without a restart
-function loadEnc() { return window.ed.encoders().then((e) => { ENC = e; if (!$("exp").hidden) drawExport(); alog("encoders: " + (e.ok ? (e.gpu.length ? e.gpu.join(",") : "processor only") : "ffmpeg failed")); }); }
+function loadEnc() { return window.ed.encoders().then((e) => { ENC = e; if (!$("exp").hidden) drawExport(); }); }
 window.expRetools = () => { if (!WIN) return; ENC = null; if (!$("exp").hidden) drawExport(); loadEnc(); };
 function expShown() {
   if (WIN && ENC && !ENC.ok) window.expRetools(); drawExport(); if (WIN) window.ed.queueState().then(takeQ);

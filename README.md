@@ -11,6 +11,7 @@ A video editor with a timeline, and an export queue. For Windows and Linux.
 - **✨ Describe an edit** (optional, off): with your own Claude API key (Settings → Claude), write what you want
   ("cut 0:10 to 0:15", "fade out the music at the end") and Claude makes the edits; one Undo takes them all back. Only
   the timeline's layout is sent (clip names, usually the file names, times and settings), never your video or sound. You pay Anthropic for it.
+- **AI stays out of sight until you want it.** Settings → **Show AI features** starts off: until you turn it on, nothing about AI shows anywhere in the app, every AI setting is off, and nothing is ever sent to an AI.
 - **Nothing is switched on at first.** Every switch in Settings starts off (snapping, drafts, preview copies, clip
   pictures and sound shapes in the timeline, remembering recent projects, and the others): turn on what you want.
 
@@ -76,9 +77,9 @@ pictures and sound never leave your computer.
 
 **Settings → Change…** picks another folder; **Use the default** goes back. When you change it, the app asks whether to move what's already saved: only the exports it made there (its export list) move; anything else in that folder stays, and if there's nothing of its own, nothing is asked. Settings → **This app's folder** → **Open** shows where the app itself is.
 
-**A note from aGoldenHub (Windows).** Only if you use [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) and click this app there while it is already open, and Windows won't let the Hub bring the window up itself (the app sits in the tray, for example): the Hub writes `C:\Users\<you>\aGolden\aGoldenEditor\Settings\raise.txt`, holding a time stamp and nothing else. The app looks for that file about twice a second, deletes it and brings its window to the front. If the app hasn't taken it after about a second, the Hub deletes it itself; the app also deletes a leftover one when it starts. Nothing is read from the note and nothing goes online.
-
 ## What it writes on your computer
+
+While the app runs, it looks about twice a second for two small note files in its own `Settings` folder: `quit.txt`, left by [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) before it updates, uninstalls or closes the app, or by a second copy of this app when you choose its **Force close** (the open copy then quits the normal way), and `raise.txt`, left by aGoldenHub when you click the app there while it is already open (it comes to the front). The app deletes the note and reads nothing from it; it also deletes a leftover one when it starts. Nothing goes online.
 
 - your projects (`.agedit`) where you save them, and exports in C:\Users\<you>\aGolden\aGoldenEditor\Files (Linux: ~/aGolden/aGoldenEditor/Files; or the folder you choose in
   Export);
@@ -97,10 +98,10 @@ licence (the GNU GPL).
   where, it downloads the newest stable ffmpeg build from [BtbN's FFmpeg builds](https://github.com/BtbN/FFmpeg-Builds)
   (GitHub; that page shows how each build is made and from which sources), checks it against the SHA-256 GitHub
   gives for that file, and unpacks `ffmpeg.exe` and `ffprobe.exe` (with the build's licence) into the app's own
-  folder. Nothing is installed in Windows.
-  Unpacking uses Windows' own `tar.exe` (in `System32`); if that fails, Windows PowerShell's `Expand-Archive` is tried. Both are part of
-  Windows, run hidden, and nothing more is sent over the internet. If neither works, the message says what each one answered and
-  where the downloaded file is kept, so you can unpack it yourself and use **Choose a file…** (that message is in English only for now).
+  folder. Nothing is installed in Windows. Unpacking uses Windows' own `tar.exe` (in `System32`); if that fails, Windows
+  PowerShell's `Expand-Archive` is tried. Both are part of Windows, run hidden, and nothing more is sent over the
+  internet. If neither works, the message says what each one answered and where the downloaded file is kept, so you
+  can unpack it yourself and use **Choose a file…** (that message is in English only for now).
 - ffmpeg from **Get it** is kept in one folder, `%LOCALAPPDATA%\aGolden tools` (Linux: `~/.local/share/aGolden tools`). Other aGolden apps use the same folder, so ffmpeg you got in one of them is found by the others: get it once. It is looked in first, then the file you chose, the usual install folders and PATH.
 - **Already have ffmpeg?** The app also finds it in its usual install folders, in the folders of winget, Chocolatey and
   Scoop, and on your PATH. Or press **Choose a file…** (Settings → Tools) to point at your copy (remembered on this

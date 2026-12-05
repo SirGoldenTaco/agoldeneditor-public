@@ -46,6 +46,7 @@ exports.find = find;
 
 async function newest() {
   const r = await fetch("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest", { headers: { "User-Agent": "aGoldenEditor", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
+  if ((r.status === 403 || r.status === 429) && r.headers.get("x-ratelimit-remaining") === "0") { const t = new Date((Number(r.headers.get("x-ratelimit-reset")) || Date.now() / 1000 + 3600) * 1000); throw new Error("GitHub's hourly limit for this network is reached for now (60 asks an hour, shared by every app and browser here). Try again at " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "."); }
   if (!r.ok) throw new Error("GitHub answered " + r.status + ".");
   const ver = (n) => ((/(\d+(?:\.\d+)+)/.exec(n) || [, "0"])[1]).split(".").map((x) => x.padStart(5, "0")).join(".");
   const a = ((await r.json()).assets || []).filter((x) => /^ffmpeg-n\d+\.\d+-latest-win64-gpl-\d+\.\d+\.zip$/.test(x.name)).sort((x, y) => (ver(x.name) < ver(y.name) ? 1 : -1))[0];

@@ -19,6 +19,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version 1.x (build number)
+        run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -27,7 +29,7 @@ jobs:
         working-directory: desktop
         run: |
           rm -rf web && cp -r ../web web
-          npm pkg set version="1.${{ github.run_number }}.0"
+          npm pkg set version="${{ env.APP_VERSION }}.0"
           npm install --no-audit --no-fund
           if [ -f helper/AgHelper.cs ]; then node helper/build.js; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
           npm run dist
@@ -39,7 +41,7 @@ jobs:
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           set +e
-          R="${{ github.repository }}"; NEW="v1.${{ github.run_number }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
+          R="${{ github.repository }}"; NEW="v${{ env.APP_VERSION }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
           PREV=$(gh release list -R "$R" -L 1 --exclude-drafts --json tagName -q '.[0].tagName' 2>/dev/null)
           VT=""
           if [ -n "$VT_KEY" ]; then
@@ -101,8 +103,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.${{ github.run_number }}" aGoldenEditor.exe -R "${{ github.repository }}" \
-            --title "aGoldenEditor 1.${{ github.run_number }}" --draft --notes-file release-body.md
+          gh release create "v${{ env.APP_VERSION }}" aGoldenEditor.exe -R "${{ github.repository }}" \
+            --title "aGoldenEditor ${{ env.APP_VERSION }}" --draft --notes-file release-body.md
       - name: Keep only the 3 newest versions
         if: success()
         env:
@@ -118,6 +120,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Version 1.x (build number)
+        run: echo "APP_VERSION=1.$(( ${{ github.run_number }} - 0 ))" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -125,7 +129,7 @@ jobs:
         working-directory: desktop
         run: |
           rm -rf web && cp -r ../web web
-          npm pkg set version="1.${{ github.run_number }}.0"
+          npm pkg set version="${{ env.APP_VERSION }}.0"
           npm install --no-audit --no-fund
           npm run dist:linux
           cp dist/aGoldenEditor.AppImage ../aGoldenEditor.AppImage
@@ -137,7 +141,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
-          R="${{ github.repository }}"; TAG="v1.${{ github.run_number }}"
+          R="${{ github.repository }}"; TAG="v${{ env.APP_VERSION }}"
           gh release upload "$TAG" aGoldenEditor.AppImage -R "$R"
           set +e
           SUM=$(sha256sum aGoldenEditor.AppImage | cut -d' ' -f1); VTOK=""

@@ -31,27 +31,9 @@ function base(make) {          // make: create it now if it isn't there (only wh
   return (baseDir = path.join(app.getPath("documents"), "aGolden"));
 }
 // the app's plain name (the same for every copy of it; a test copy keeps "Test"): where the .exe sits plays no part
-const ownName = (given) => String(given || app.getName()).replace(/ ?Private$/, "");
+const ownName = (given) => String(given || app.getName());
 // C:\Users\<you>\aGolden\<app>\Files (~/aGolden/<app>/Files on Linux), wherever the .exe or .AppImage is
 function place(name) { return path.join(base(), ownName(name), "Files"); }
-/* Before, a copy of your own kept its files in a folder named after its file (<app>Private\Files in the aGolden folder,
-   beside the app when it was put there): that folder becomes the app's own Files folder, once (a rename on the same
-   drive, nothing copied), when the new one is empty or missing. */
-function adopt(name) {
-  try {
-    const now = place(name), plain = ownName(name), olds = [plain + "Private", plain + " Private"].map((n) => path.join(base(), n, "Files"));
-    for (const old of olds) {
-      if (!fs.existsSync(old) || !fs.readdirSync(old).length) continue;
-      let empty = true; try { empty = !fs.readdirSync(now).length; } catch {}
-      if (!empty) return;
-      fs.mkdirSync(path.dirname(now), { recursive: true });
-      try { fs.rmdirSync(now); } catch {}
-      fs.renameSync(old, now);
-      try { if (!fs.readdirSync(path.dirname(old)).length) fs.rmdirSync(path.dirname(old)); } catch {}
-      return;
-    }
-  } catch {}
-}
 let def = () => place(app.getName()), chosen = "";
 const file = () => path.join(app.getPath("userData"), "savedir.json");
 function load() { try { const j = JSON.parse(fs.readFileSync(file(), "utf8")); chosen = typeof j.dir === "string" ? j.dir : ""; } catch { chosen = ""; } }
@@ -148,7 +130,7 @@ const olds = (name, passed) => [passed,
 /* For apps with their own folder setting: the default folder for files of `name` (C:\Users\<you>\aGolden\<app>\Files),
    or an older default that still has files (see olds), so nothing moves by itself. */
 exports.home = (name, passed) => {
-  base(true); adopt(name); const d = place(name);
+  base(true); const d = place(name);
   for (const old of olds(name, passed)) { try { if (path.resolve(old).toLowerCase() !== path.resolve(d).toLowerCase() && fs.readdirSync(old).length) return old; } catch {} }
   return d;
 };
@@ -157,7 +139,7 @@ exports.setup = function (defaultDir) {
   const before = typeof defaultDir === "function" ? defaultDir : null;
   if (before) def = () => place(path.basename(before()));
   load();
-  base(true); adopt(before ? path.basename(before()) : app.getName());
+  base(true);
   // updating from a version that saved into another folder by default: that folder stays in use while it has files
   // (older ones: the folder the app passes, Downloads\<app>; until now: Documents\<app>)
   if (!chosen) for (const old of olds(before ? path.basename(before()) : app.getName(), before ? before() : "")) {
