@@ -15,6 +15,18 @@ A video editor with a timeline, and an export queue. For Windows and Linux.
 - **Nothing is switched on at first.** Every switch in Settings starts off (snapping, drafts, preview copies, clip
   pictures and sound shapes in the timeline, remembering recent projects, and the others): turn on what you want.
 
+## Languages
+
+[English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+
+15 languages: English, Français, Español, Deutsch, Português (Brasil), Italiano, Nederlands, Polski, Русский,
+Українська, Türkçe, 日本語, 한국어, 简体中文 and 繁體中文. All but English were translated with a local AI model and then
+checked: a few lines may stay in English or read a little stiffly. Corrections welcome (open an issue).
+
+The app opens in your device's language when it has it, in English otherwise. **Settings → Language** changes it any
+time: a menu you can fold, with a search box, each language written in its own name. Every text is in the app itself
+(`web/lang/`): nothing is translated online and nothing is downloaded.
+
 ## Special thanks
 
 - **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): human brain, testing & ideas
@@ -117,6 +129,8 @@ in-app pop-up says so first, with what it does: while an update installs (**Upda
 **Install right away when I press Check for updates**: Windows' own command prompt waits for the app to close, puts the
 new version in place of the old .exe, opens the app again and closes itself), and for **Reset the app** / **Uninstall**
 in the Danger zone (it finishes the job once the app has closed).
+
+**Force close** (offered when you open a second copy while one is already open): if the open copy runs as administrator and Windows refuses to close it, a pop-up says so and asks first. Only after **Yes** does the app start Windows PowerShell once, without a window, to ask Windows for administrator rights (Windows shows its own question) and close that copy; nothing else is run. **No** leaves everything as it is.
 
 The **Quit …?** question (shown when **Ask before quitting** is on) has a **Don't ask again** box: ticking it and pressing **Quit** turns **Ask before quitting** off, and Settings turns it back on. No other pop-up has such a box; the Danger zone and anything that moves or deletes files ask every time.
 

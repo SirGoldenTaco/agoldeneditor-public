@@ -540,7 +540,7 @@ function clipEl(c, tr) {
 function drawRuler() {
   const w = lanes.clientWidth, k = window.devicePixelRatio || 1; ruler.width = Math.max(10, w * k); ruler.style.width = w + "px"; ruler.height = 26 * k;
   const x = ruler.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, 26);
-  const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600], step = steps.find((s) => s * pps >= 70) || 1200, off = lanes.scrollLeft;
+  const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 14400], step = steps.find((s) => s * pps >= 70) || 28800, off = lanes.scrollLeft;
   x.fillStyle = "#9aa1ad"; x.strokeStyle = "#3a3f49"; x.font = "11px system-ui"; x.textBaseline = "top";
   for (let t = Math.floor(tOf(off) / step) * step; xOf(t) - off < w; t += step) {
     const px = xOf(t) - off; x.beginPath(); x.moveTo(px + 0.5, 14); x.lineTo(px + 0.5, 26); x.stroke(); x.fillText(step < 1 ? tcode(t) : fmtDur(t), px + 4, 3);
@@ -553,8 +553,8 @@ ruler.style.position = "sticky";
 lanes.addEventListener("scroll", () => { $("heads").scrollTop = lanes.scrollTop; ruler.style.left = "0px"; drawRuler(); });
 function placeHead() { $("playhead").style.left = xOf(T) + "px"; }
 function followHead() { const x = xOf(T); if (x > lanes.scrollLeft + lanes.clientWidth - 40) lanes.scrollLeft = x - 80; else if (x < lanes.scrollLeft) lanes.scrollLeft = Math.max(0, x - 80); }
-function setZoom(v, keepHead) { const before = xOf(T) - lanes.scrollLeft; pps = clamp(v, 2, 600); drawTimeline(); if (keepHead) lanes.scrollLeft = Math.max(0, xOf(T) - before); }
-function fitZoom() { const t = Math.max(5, total()); setZoom((lanes.clientWidth - 40) / t); lanes.scrollLeft = 0; }
+function setZoom(v, keepHead) { const before = xOf(T) - lanes.scrollLeft; pps = clamp(v, 0.01, 600); drawTimeline(); if (keepHead) lanes.scrollLeft = Math.max(0, xOf(T) - before); }
+function fitZoom() { const t = Math.max(5, total()); setZoom((lanes.clientWidth - 24) / t); lanes.scrollLeft = 0; requestAnimationFrame(() => { if (lanes.scrollWidth > lanes.clientWidth + 2) setZoom((lanes.clientWidth - 24) / t * (lanes.clientWidth - 24) / Math.max(1, lanes.scrollWidth - 24)); lanes.scrollLeft = 0; }); }   // the whole project in view, however long
 /** Snapping: to the playhead, the start, and the edges of the other clips (8 pixels away or less). */
 function snapTime(t, self, extra) {
   t = Math.max(0, t); if (!OPT.snap) return snapF(t);
