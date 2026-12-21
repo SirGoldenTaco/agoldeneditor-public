@@ -1,4 +1,4 @@
-<!-- source-sha256: 8842e9ea54c99c2b6ad5a5fc03ff37d54feb7c08e00e017b226af7046b0d4bf2 -->
+<!-- source-sha256: 1f3191d200de70aeedb4d4f67e4e64a943f9d35b6a04898e504f785f930f3f99 -->
 > Cette page a été traduite automatiquement et peut contenir des erreurs. La page en anglais fait foi : [README.md](README.md).
 
 # aGoldenEditor
@@ -25,7 +25,7 @@ L'application s'ouvre dans la langue de votre appareil si elle l'a, sinon en ang
 
 ## Remerciements
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)) : cerveau humain, tests et idées
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)) : cerveau humain, tests et idées
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)) : cerveau humain, tests et idées
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)) : cerveau humain, tests et idées
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)) : cerveau humain, tests et idées

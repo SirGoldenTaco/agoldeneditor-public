@@ -1,4 +1,4 @@
-<!-- source-sha256: 8842e9ea54c99c2b6ad5a5fc03ff37d54feb7c08e00e017b226af7046b0d4bf2 -->
+<!-- source-sha256: 1f3191d200de70aeedb4d4f67e4e64a943f9d35b6a04898e504f785f930f3f99 -->
 > Эта страница переведена автоматически и может содержать ошибки. Основной считается страница на английском: [README.md](README.md).
 
 # aGoldenEditor
@@ -25,7 +25,7 @@
 
 ## Особая благодарность
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): человеческий мозг, тестирование и идеи
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): человеческий мозг, тестирование и идеи
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): человеческий мозг, тестирование и идеи
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): человеческий мозг, тестирование и идеи
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): человеческий мозг, тестирование и идеи

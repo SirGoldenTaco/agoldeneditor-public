@@ -1,4 +1,4 @@
-<!-- source-sha256: 8842e9ea54c99c2b6ad5a5fc03ff37d54feb7c08e00e017b226af7046b0d4bf2 -->
+<!-- source-sha256: 1f3191d200de70aeedb4d4f67e4e64a943f9d35b6a04898e504f785f930f3f99 -->
 > Deze pagina is automatisch vertaald en kan fouten bevatten. De Engelse pagina is de referentie: [README.md](README.md).
 
 # aGoldenEditor
@@ -25,7 +25,7 @@ De app opent in de taal van je apparaat als die beschikbaar is, anders in het En
 
 ## Speciale dank
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): menselijk brein, testen & ideeën
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): menselijk brein, testen & ideeën
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): menselijk brein, testen & ideeën
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): menselijk brein, testen & ideeën
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): menselijk brein, testen & ideeën

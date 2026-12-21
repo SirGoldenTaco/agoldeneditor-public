@@ -1,4 +1,4 @@
-<!-- source-sha256: 8842e9ea54c99c2b6ad5a5fc03ff37d54feb7c08e00e017b226af7046b0d4bf2 -->
+<!-- source-sha256: 1f3191d200de70aeedb4d4f67e4e64a943f9d35b6a04898e504f785f930f3f99 -->
 > Ta strona została przetłumaczona maszynowo i może zawierać błędy. Wersją odniesienia jest strona po angielsku: [README.md](README.md).
 
 # aGoldenEditor
@@ -25,7 +25,7 @@ Aplikacja otwiera się w języku urządzenia, jeśli go posiada, w przeciwnym ra
 
 ## Specjalne podziękowania
 
-- **Leyley** ([@blankedblaze-a11y](https://github.com/blankedblaze-a11y)): mózg, testy i pomysły
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): mózg, testy i pomysły
 - **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): mózg, testy i pomysły
 - **licorecoil** ([@licorecoil](https://github.com/licorecoil)): mózg, testy i pomysły
 - **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): mózg, testy i pomysły
