@@ -47,14 +47,27 @@ function timeline(project, opt) {
       pre.push(`crop=w='iw*${(1 - cl - cr).toFixed(5)}':h='ih*${(1 - ct - cb).toFixed(5)}':x='iw*${cl.toFixed(5)}':y='ih*${ct.toFixed(5)}'`);
     if (c.flipH) pre.push("hflip");
     if (c.flipV) pre.push("vflip");
+    if (c.rev && c.kind === "video") pre.push("reverse", "setpts=PTS-STARTPTS");          // backwards (the whole clip is held in memory while it is turned round)
     const op = Math.min(1, Math.max(0, num(c.opacity, 1)));
-    const fi = Math.min(Math.max(num(c.fadeIn, 0), xin), dur), fo = ext > 0 ? 0 : Math.min(num(c.fadeOut, 0), dur);
+    // the transition into this clip (c.xt): a dissolve fades it in over the clip before; "black" brings it up from black in the
+    // first half of the time (the clip before fades out over c.xbo seconds); a slide brings the whole picture in from a side
+    const xt = c.xt === "black" || c.xt === "slideR" || c.xt === "slideL" ? c.xt : "dissolve", xbo = Math.max(0, num(c.xbo, 0));
+    const fi = Math.min(Math.max(num(c.fadeIn, 0), xt === "black" ? xin / 2 : xt === "dissolve" ? xin : 0), dur), fo = ext > 0 ? 0 : Math.min(Math.max(num(c.fadeOut, 0), xbo), dur);
     const tail = [];                       // see-through, fades and timing: the same for the clip and for its blurred backdrop
     if (op < 0.999) tail.push(`colorchannelmixer=aa=${f3(op)}`);
     if (fi > 0.01) tail.push(`fade=t=in:st=0:d=${f3(fi)}:alpha=1`);
     if (fo > 0.01) tail.push(`fade=t=out:st=${f3(dur - fo)}:d=${f3(fo)}:alpha=1`);
     tail.push(`trim=duration=${f3(dur)}`, `setpts=PTS+${f3(start)}/TB`);
     let from = `[${i}:v]`;
+    // blur an area: c.az = { x, y, w, h (shares of the picture), s (how strong, as pixels on a 1080-tall picture) }
+    if (c.az && num(c.az.w, 0) > 0.01 && num(c.az.h, 0) > 0.01) {
+      const ax = Math.min(0.98, Math.max(0, num(c.az.x, 0))), ay = Math.min(0.98, Math.max(0, num(c.az.y, 0))), aw = Math.min(1 - ax, num(c.az.w, 0.3)), ah = Math.min(1 - ay, num(c.az.h, 0.3));
+      const srcH = num(c.srcH, 0) > 0 ? num(c.srcH, 0) * (1 - ct - cb) : 1080, sg = Math.max(0.5, num(c.az.s, 24) * srcH / 1080);
+      g.push(`${from}${pre.join(",")},split=2[za${n}][zb${n}]`);
+      g.push(`[zb${n}]crop=w='iw*${aw.toFixed(5)}':h='ih*${ah.toFixed(5)}':x='iw*${ax.toFixed(5)}':y='ih*${ay.toFixed(5)}',gblur=sigma=${f3(sg)}[zc${n}]`);
+      g.push(`[za${n}][zc${n}]overlay=x='main_w*${ax.toFixed(5)}':y='main_h*${ay.toFixed(5)}'[zd${n}]`);
+      from = `[zd${n}]`; pre.length = 0; pre.push("null");
+    }
     if (c.bgBlur) {
       // the empty part of the frame is filled with a blurred, darker copy of the clip that covers the whole frame
       g.push(`${from}${pre.join(",")},split=2[m${n}][b${n}]`);
@@ -74,6 +87,8 @@ function timeline(project, opt) {
     if (Math.abs(co - 1) > 0.001 || Math.abs(sa - 1) > 0.001) fl.push(`eq=contrast=${f3(co)}:saturation=${f3(sa)}`);
     if (Math.abs(hue) > 0.5) fl.push(`hue=h=${f3(HUE_SIGN * hue)}`);
     if (blur > 0.05) fl.push(`gblur=sigma=${f3(blur * H / 1080)}`);
+    // green screen: the pixels close to that colour become see-through (the same rule as the preview)
+    if (c.key && /^#[0-9a-f]{6}$/i.test(String(c.key.color || ""))) fl.push(`chromakey=0x${String(c.key.color).slice(1)}:${f3(Math.min(1, Math.max(0.01, num(c.key.sim, 0.12))))}:0.06`);
     fl.push("format=rgba");
     if (Math.abs(br - 1) > 0.001) fl.push(`colorchannelmixer=rr=${f3(br)}:gg=${f3(br)}:bb=${f3(br)}`);
     if (Math.abs(rot) > 0.01 || Math.abs(rot2) > 0.01) {
@@ -86,7 +101,8 @@ function timeline(project, opt) {
     // the place: on the timeline's clock now, so "how far along" counts from the clip's start
     const peT = pe.split("t/").join(`(t-${f3(start)})/`), x1 = num(c.x, 0), y1 = num(c.y, 0), x2 = anim ? num(c.x2, x1) : x1, y2 = anim ? num(c.y2, y1) : y1;
     const mv = (v1, v2, size) => (Math.abs(v2 - v1) > 1e-6 ? `(${f3(v1)}+(${f3(v2 - v1)})*${peT})*${size}` : f3(v1 * size));
-    const ox = mv(x1, x2, W), oy = mv(y1, y2, H);
+    let ox = mv(x1, x2, W); const oy = mv(y1, y2, H);
+    if ((xt === "slideR" || xt === "slideL") && xin > 0.01) { const q = `min(1\\,max(0\\,(t-${f3(start)})/${f3(xin)}))`; ox = `${ox}+(${xt === "slideR" ? "" : "-"}${W})*(1-${q}*${q}*(3-2*${q}))`; }
     g.push(`[${last}][v${n}]overlay=x='(W-w)/2+${ox}':y='(H-h)/2+${oy}':enable='between(t,${f3(start)},${f3(start + dur)})':eof_action=pass[o${n}]`);
     last = "o" + n; n++;
   }
@@ -101,13 +117,23 @@ function timeline(project, opt) {
       if (tr.type === "video" && tr.hidden) continue;
       const ext = Math.max(0, num(c.ext, 0)), xin = Math.max(0, num(c.xin, 0));
       const sp = Math.max(0.05, num(c.speed, 1)), i = inputs.length, start = num(c.start, 0), dur = num(c.dur, 0) + ext, vol = Math.max(0, num(c.vol, 1));
-      if (vol <= 0) continue;
+      if (vol <= 0 && !(num(c.vol2, 0) > 0)) continue;
       inputs.push(["-ss", f3(num(c.in, 0)), "-t", f3(dur * sp + 0.05), "-i", c.path]);
       const fl = ["aresample=48000", "aformat=sample_fmts=fltp:channel_layouts=stereo", "asetpts=PTS-STARTPTS"];
       if (Math.abs(sp - 1) > 0.001) fl.push(...tempo(sp));
       fl.push(`atrim=duration=${f3(dur)}`);
-      if (Math.abs(vol - 1) > 0.001) fl.push(`volume=${f3(vol)}`);
-      const fi = Math.min(Math.max(num(c.fadeIn, 0), xin), dur), fo = ext > 0 ? ext : Math.min(num(c.fadeOut, 0), dur);
+      if (c.rev) fl.push("areverse", "asetpts=PTS-STARTPTS");
+      const vol2 = c.vol2 == null ? null : Math.max(0, num(c.vol2, vol)), D0 = Math.max(0.04, num(c.dur, 0));
+      if (vol2 !== null && Math.abs(vol2 - vol) > 0.001) fl.push(`volume='${f3(vol)}+(${f3(vol2 - vol)})*min(1\\,max(0\\,t/${f3(D0)}))':eval=frame`);      // the volume goes from its start value to its end value across the clip
+      else if (Math.abs(vol - 1) > 0.001) fl.push(`volume=${f3(vol)}`);
+      // lower under other sound: c.duck = { g: the volume while lowered, r: seconds to go down and to come back, iv: [[from, to]] on the clip's own clock }
+      if (c.duck && Array.isArray(c.duck.iv) && c.duck.iv.length && num(c.duck.g, 1) < 0.999) {
+        const r = Math.max(0.02, num(c.duck.r, 0.35)), one = ([a, b]) => `max(0\\,min(1\\,min((t-${f3(num(a, 0) - r)})/${f3(r)}\\,(${f3(num(b, 0) + r)}-t)/${f3(r)})))`;
+        const d = c.duck.iv.slice(0, 40).map(one).reduce((acc, e) => (acc ? `max(${acc}\\,${e})` : e), "");
+        fl.push(`volume='1-${f3(1 - num(c.duck.g, 1))}*${d}':eval=frame`);
+      }
+      const xt = c.xt === "black" ? "black" : "other", xbo = Math.max(0, num(c.xbo, 0));
+      const fi = Math.min(Math.max(num(c.fadeIn, 0), xt === "black" ? xin / 2 : xin), dur), fo = ext > 0 ? ext : Math.min(Math.max(num(c.fadeOut, 0), xbo), dur);
       if (fi > 0.01) fl.push(`afade=t=in:st=0:d=${f3(fi)}`);
       if (fo > 0.01) fl.push(`afade=t=out:st=${f3(dur - fo)}:d=${f3(fo)}`);
       if (start > 0.0005) fl.push(`adelay=${Math.round(start * 1000)}:all=1`);

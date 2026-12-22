@@ -5,7 +5,9 @@
 const CFG = window.APPCFG;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const fmtSize = (n) => n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(n >= 104857600 ? 0 : 1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : (n || 0) + " B";
+// rounded down, the way Windows' Properties shows sizes (352,878 bytes: 344 KB), so the numbers match what people compare with
+const fmtDown = (v, d) => { const f = Math.pow(10, d); return (Math.floor(v * f + 1e-9) / f).toFixed(d); };
+const fmtSize = (n) => n >= 1073741824 ? fmtDown(n / 1073741824, 2) + " GB" : n >= 1048576 ? fmtDown(n / 1048576, n >= 104857600 ? 0 : 1) + " MB" : n >= 1024 ? Math.floor(n / 1024) + " KB" : Math.round(n || 0) + " B";
 const fmtTime = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(2).padStart(5, "0"); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,6 +79,9 @@ async function takeSharedFiles() { return []; }      // (files shared from other
 /* ---------------------------------------------------------------- updates (always at the top) */
 const updUI = { box: null, txt: null, btn: null, go: null, busy: false, latest: "" };
 function showUpd(text, mode) {
+  // the bar under the top row only when there is something to do: an update, or a check that went wrong (owner 12-08:
+  // no long "You're on the latest version" bar; the Check for updates button already says "✓ Up to date")
+  updUI.box.hidden = !(mode === "avail" || /couldn|can't|cannot|didn't|failed|error|problem|try again/i.test(String(text)));
   updUI.txt.textContent = text;
   updUI.box.classList.toggle("avail", mode === "avail");
   updUI.go.hidden = mode !== "avail";
@@ -117,7 +122,7 @@ async function installUpdate() {
   if (updUI.btn) { clearTimeout(updUI.flashT); updUI.btn.style.opacity = "1"; updUI.btn.disabled = true; updUI.btn.textContent = "Downloading the update…"; }
   const r = await NATIVE.installUpdate();
   updUI.busy = false; updUI.go.disabled = false; if (updUI.btn) updUI.btn.disabled = false;
-  if (!r || !r.ok) { if (updUI.btn) updBtnFlash("Couldn't download it", 4000); showUpd(r && r.error === "permission" ? "Allow " + CFG.name + " to install apps in the screen that opened, then tap Update again." : r && r.error === "not-portable" ? "Updates install by themselves only from " + CFG.name + ".exe." : "The update couldn't be downloaded. Try again later.", "avail"); return; }
+  if (!r || !r.ok) { if (updUI.btn) updBtnFlash("Couldn't download it", 4000); showUpd(r && r.error === "permission" ? "Allow " + CFG.name + " to install apps in the screen that opened, then tap Update again." : r && r.error === "not-portable" ? "Updates install by themselves only from " + CFG.name + ".exe." : r && r.error === "disk-full" ? "Your disk is full" + (r.drive ? " (" + r.drive + ")" : "") + ". Free some space on it, then try again." : "The update couldn't be downloaded. Try again later.", "avail"); return; }
   showUpd(NATIVE.kind === "e" ? "Installing. " + CFG.name + " will reopen in a moment." : "Opening the installer…");
 
 }
@@ -147,7 +152,7 @@ function pullToCheck() {
   const READY = 70; let y0 = null, d = 0;
   const put = (px) => { tip.style.transform = "translate(-50%," + (px - 60) + "px)"; tip.style.opacity = String(Math.min(1, px / 50)); };
   addEventListener("touchstart", (e) => {
-    y0 = !updUI.busy && scrollY <= 0 && e.touches.length === 1 && !e.target.closest(".stage,.tl,.crop,input,select,textarea") ? e.touches[0].clientY : null; d = 0;
+    y0 = !updUI.busy && scrollY <= 0 && e.touches.length === 1 && !e.target.closest("#editor,.stage,.tl,.crop,input,select,textarea") ? e.touches[0].clientY : null; d = 0;
     tip.style.transition = "none";
   }, { passive: true });
   addEventListener("touchmove", (e) => {

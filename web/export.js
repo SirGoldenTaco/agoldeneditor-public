@@ -15,10 +15,52 @@ function xfield(box, label, value, options, set, note) {
   if (note) box.appendChild(el("div", "note", note));
   return s;
 }
+/* Presets: one click sets the fields below. Your own are kept on this device (Save these settings as a preset). */
+const PRESETS = [["YouTube 1080p", "MP4 · H.264, high quality", { format: "mp4-h264", quality: "high", height: 1080, fps: 0, abit: 192 }],
+  ["YouTube 4K", "MP4 · H.265, high quality", { format: "mp4-h265", quality: "high", height: 2160, fps: 0, abit: 256 }],
+  ["Discord 10 MB", "MP4 that fits under 10 MB, 720p", { format: "mp4-h264", quality: "size", mb: 10, height: 720, fps: 0, abit: 128 }],
+  ["Small file", "MP4 · AV1, medium quality", { format: "mp4-av1", quality: "medium", height: 0, fps: 0, abit: 128 }],
+  ["GIF", "480p, no sound, short clips", { format: "gif", height: 480, fps: 0 }],
+  ["Sound only", "MP3 192 kbps", { format: "mp3", abit: 192 }],
+  ["Master", "MOV · ProRes, huge, for more editing", { format: "mov-prores", height: 0, fps: 0 }]];
+let MYPRE = store.get("ed-presets", []); if (!Array.isArray(MYPRE)) MYPRE = [];
+const preKeys = ["format", "encoder", "speed", "quality", "vbit", "mb", "height", "fps", "abit"];
+const preIs = (o) => Object.keys(o).every((k) => String(X[k]) === String(o[k]));
+function drawPresets() {
+  const box = $("expPre"); if (!box) return; box.textContent = "";
+  const one = (name, note, o) => { const b = el("button", preIs(o) ? "on" : "", name); b.type = "button"; b.appendChild(el("small", "", note)); b.onclick = () => { Object.assign(X, o); keepX(); drawExport(); }; return b; };
+  PRESETS.forEach(([n, note, o]) => { if (ENC && ENC.ok && !ENC.formats[o.format]) return; box.appendChild(one(n, note, o)); });
+  MYPRE.forEach((m, i) => { const r = el("div", "mine"), b = one(m.name, "yours · " + ((ENC && ENC.ok && ENC.formats[m.s.format] || {}).name || m.s.format), m.s), x = el("button", "", "✕"); x.type = "button"; x.title = "Remove this preset"; x.onclick = () => { MYPRE.splice(i, 1); store.set("ed-presets", MYPRE); drawPresets(); }; r.appendChild(b); r.appendChild(x); box.appendChild(r); });
+  const nm = el("input"); nm.type = "text"; nm.placeholder = "Name for these settings"; nm.style.cssText = "width:100%;box-sizing:border-box;margin-top:6px";
+  const sv = el("button", "", "Save these settings as a preset"); sv.type = "button"; sv.onclick = () => { const n = nm.value.trim(); if (!n) { nm.focus(); return; } const o = {}; preKeys.forEach((k) => (o[k] = X[k])); MYPRE = MYPRE.filter((m) => m.name !== n).concat([{ name: n, s: o }]).slice(-20); store.set("ed-presets", MYPRE); drawPresets(); toast("Preset saved"); };
+  box.appendChild(nm); box.appendChild(sv);
+}
+/* About how big the file will be (and how long it takes, once one export has finished on this PC): a rough figure from
+   the settings; "Fit under a size" and "A set bitrate" are exact. */
+function estimate() {
+  const F = ENC && ENC.ok ? ENC.formats : null, f = F && (F[X.format] || F["mp4-h264"]), box = $("expEst"); if (!box) return; box.textContent = ""; if (!f) return;
+  const secs = X.useRange && P.outPt > P.inPt ? P.outPt - P.inPt : total(); if (!(secs > 0)) return;
+  const oh = X.height && X.height < P.h ? X.height : P.h, ow = P.w * oh / P.h, fps = X.fps || P.fps, px = Math.pow((ow * oh) / (1920 * 1080), 0.75) * Math.sqrt(fps / 30);
+  const ab = f.a === "pcm" || f.a === "wav" ? 1411 : f.a === "flac" ? 800 : f.a ? X.abit : 0;
+  let kb, exact = false;
+  if (!f.v) kb = ab;
+  else if (f.v === "gif") kb = Math.min(640, ow) * Math.min(640, ow) * (oh / ow) * Math.min(25, fps) * 0.9 / 1000;
+  else if (f.v === "prores") kb = 176000 * px + ab;
+  else if (X.quality === "size") { kb = X.mb * 8192 / secs; exact = true; }
+  else if (X.quality === "bitrate") { kb = X.vbit + ab; exact = true; }
+  else kb = ({ high: 12000, medium: 6000, low: 3000 }[X.quality] || 12000) * px * ({ hevc: 0.6, av1: 0.5, vp9: 0.6 }[f.v] || 1) + ab;
+  const mb = kb * secs / 8192, sp = +store.get("ed-speed", 0) || 0;
+  box.appendChild(document.createTextNode(tcode(secs) + " · "));
+  box.appendChild(el("b", "", (exact ? "" : "about ") + (mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : mb >= 10 ? Math.round(mb) + " MB" : mb.toFixed(1) + " MB")));
+  if (sp > 0 && f.v) box.appendChild(document.createTextNode(" · takes about " + etaText(secs / sp) + " (from the last export on this PC)"));
+}
+function drawExpFrame() { const cv = $("expCv"), v = $("view"); if (!cv || !v || !v.width) return; cv.width = 480; cv.height = Math.max(2, Math.round(480 * P.h / P.w)); try { cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height); } catch (e) {} }
 const HEIGHTS = [["0", "Same as the project"], ["2160", "4K (2160p)"], ["1440", "1440p"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]];
 function drawExport() {
   const box = $("expSet"); box.textContent = "";
+  $("expPreP").hidden = !WIN; $("expFrame").hidden = !WIN;
   if (!WIN) { drawRecord(box); return; }
+  drawPresets(); estimate(); drawExpFrame();
   if (!ENC) { box.appendChild(el("div", "empty", "Looking at what this PC can encode…")); return; }
   if (!ENC.ok) { box.appendChild(el("div", "empty", ENC.error || "The video engine didn't start."));
     const g = el("button", "small", "Go to Settings → Tools"); g.type = "button"; g.style.marginTop = "8px"; g.onclick = () => window.agNeedTool ? agNeedTool("Exporting", "ffmpeg", "ffmpeg") : agTab("set"); box.appendChild(g); return; }
@@ -59,7 +101,7 @@ const settingsNow = () => ({ range: null, format: X.format, encoder: X.encoder, 
 function exportProject() {
   const W = Math.round(P.w / 2) * 2, H = Math.round(P.h / 2) * 2, missing = [];
   const tracks = P.tracks.map((tr) => ({ type: tr.type, muted: !!tr.muted, hidden: !!tr.hidden, clips: tr.clips.map((c) => {
-    const o = { kind: c.kind, name: c.name, media: c.media, start: c.start, in: c.in, dur: c.dur, speed: c.speed, vol: c.vol, mute: c.mute, opacity: c.opacity, x: c.x, y: c.y, scale: c.scale, rot: c.rot, fadeIn: c.fadeIn, fadeOut: c.fadeOut, bright: c.bright, contrast: c.contrast, sat: c.sat, cl: c.cl || 0, cr: c.cr || 0, ct: c.ct || 0, cb: c.cb || 0, flipH: !!c.flipH, flipV: !!c.flipV, hue: c.hue || 0, blur: c.blur || 0, bgBlur: !!c.bgBlur, ext: extOf(c, tr), xin: xinOf(c, tr), anim: !!c.anim, scale2: c.scale2, x2: c.x2, y2: c.y2, rot2: c.rot2, ease: c.ease || "smooth" };
+    const o = { kind: c.kind, name: c.name, media: c.media, start: c.start, in: c.in, dur: c.dur, speed: c.speed, vol: c.vol, mute: c.mute, opacity: c.opacity, x: c.x, y: c.y, scale: c.scale, rot: c.rot, fadeIn: c.fadeIn, fadeOut: c.fadeOut, bright: c.bright, contrast: c.contrast, sat: c.sat, cl: c.cl || 0, cr: c.cr || 0, ct: c.ct || 0, cb: c.cb || 0, flipH: !!c.flipH, flipV: !!c.flipV, hue: c.hue || 0, blur: c.blur || 0, bgBlur: !!c.bgBlur, ext: extOf(c, tr), xin: xinOf(c, tr), xt: xtOf(c), xbo: boOf(c, tr), vol2: c.volAnim && c.vol2 != null ? c.vol2 : null, rev: !!c.rev, key: c.keyOn && c.kind !== "text" ? { color: c.keyColor || "#00ff00", sim: c.keyTol || 0.12 } : null, az: areaOf(c), srcH: (srcSize(c) || {}).h || 0, duck: c.duck > 0 ? { g: Math.pow(10, -c.duck / 20), r: DUCK_RAMP, iv: duckSpans(c).map(([x, y]) => [x - c.start, y - c.start]) } : null, anim: !!c.anim, scale2: c.scale2, x2: c.x2, y2: c.y2, rot2: c.rot2, ease: c.ease || "smooth" };
     if (c.kind === "text") o.png = textLayer(c, W, H).toDataURL("image/png"); else if (c.kind === "still") { o.png = STILLS.get(c.still) || ""; if (!o.png) missing.push("a freeze frame"); } else if (!MEDIA.has(c.media)) missing.push(c.name);
     return o;
   }) }));
@@ -96,7 +138,7 @@ function drawQueue() {
   const mk = (t, a) => { const b = el("button", "ghost small", t); b.onclick = async () => { takeQ(await window.ed.outFolder(a)); }; f.appendChild(b); };
   mk("Open", "open"); mk("Change", "pick");
 }
-function takeQ(s) { if (!s || !s.jobs) return; (s.log || []).forEach((l) => {}); const done = s.jobs.filter((j) => j.status === "done").length, was = QS.jobs.filter((j) => j.status === "done").length; QS = s; drawQueue(); if (done > was && $("exp").hidden) toast("Export finished: " + s.jobs.filter((j) => j.status === "done").pop().out, 4000); }
+function takeQ(s) { if (!s || !s.jobs) return; { const w = s.jobs.find((j) => j.status === "working" && j.speed > 0 && j.pct > 20); if (w) store.set("ed-speed", w.speed); } (s.log || []).forEach((l) => {}); const done = s.jobs.filter((j) => j.status === "done").length, was = QS.jobs.filter((j) => j.status === "done").length; QS = s; drawQueue(); if (done > was && $("exp").hidden) toast("Export finished: " + s.jobs.filter((j) => j.status === "done").pop().out, 4000); }
 
 /* ---- phone: the timeline is recorded while it plays ---- */
 let rec = null;

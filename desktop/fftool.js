@@ -1,4 +1,4 @@
-/* aGoldenEditor: where ffmpeg is, and getting it when this computer has none.
+/* Where ffmpeg is, and getting it when this computer has none. The app's name is read at run time.
  *   the copy that comes with the app (ffmpeg-static) when it has one; else one fetched with "Get it" into the app's own
  *   folder; else one already installed (PATH, or the usual places).
  *   "Get it" (Windows): only when pressed, after the page asked: BtbN's ffmpeg builds (GitHub, the newest stable
@@ -30,6 +30,7 @@ function agUnpack(file, dest) {
   })();
 }
 const WIN = process.platform === "win32", EXE = WIN ? "ffmpeg.exe" : "ffmpeg";
+const UA = () => app.getName().split(" ")[0];          // the app's plain name, sent to GitHub as who asks
 const toolsDir = () => { if (!tf) tf = require("./toolfind")(app); return path.join(tf.dir(), "ffmpeg"); };        // the tools folder every aGolden app shares
 
 function bundled() {
@@ -41,11 +42,15 @@ let tf = null;
 const SPEC = { name: "ffmpeg", exe: ["ffmpeg"], own: "ffmpeg", places: WIN ? ["C:\\ffmpeg\\bin", PF + "\\ffmpeg\\bin", PF + "\\ffmpeg*\\bin", E("LOCALAPPDATA") + "\\Microsoft\\WinGet\\Packages\\*FFmpeg*\\*\\bin"] : [] };
 /** The ffmpeg to use, or "" when this computer has none yet: the copy that comes with the app, else your choice, this
     shared aGolden tools folder (Get it), the usual install places, winget / Chocolatey / Scoop, PATH (toolfind.js). */
-function find() { if (!tf) tf = require("./toolfind")(app); return bundled() || tf.find("ffmpeg", SPEC); }
+// (12-17) the file you chose comes first after the app's own copy: the shared toolfind.js looks in the tools folder (Get it)
+// before your choice, so with a Get it copy there, Settings → Tools → Choose a file… changed nothing
+function find() { if (!tf) tf = require("./toolfind")(app); const b = bundled(); if (b) return b;
+  const c = tf.chosen("ffmpeg"); try { if (c && fs.statSync(c).isFile()) return c; } catch {}
+  return tf.find("ffmpeg", SPEC); }
 exports.find = find;
 
 async function newest() {
-  const r = await fetch("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest", { headers: { "User-Agent": "aGoldenEditor", Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
+  const r = await fetch("https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest", { headers: { "User-Agent": UA(), Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20000) });
   if ((r.status === 403 || r.status === 429) && r.headers.get("x-ratelimit-remaining") === "0") { const t = new Date((Number(r.headers.get("x-ratelimit-reset")) || Date.now() / 1000 + 3600) * 1000); throw new Error("GitHub's hourly limit for this network is reached for now (60 asks an hour, shared by every app and browser here). Try again at " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "."); }
   if (!r.ok) throw new Error("GitHub answered " + r.status + ".");
   const ver = (n) => ((/(\d+(?:\.\d+)+)/.exec(n) || [, "0"])[1]).split(".").map((x) => x.padStart(5, "0")).join(".");
@@ -62,20 +67,22 @@ async function get(e) {
   if (busy) return { ok: false, error: "Already downloading." };
   busy = true;
   const say = (pct, msg) => { try { e.sender.send("ff-progress", pct, msg); } catch {} };
-  const dir = path.join(path.dirname(toolsDir()), ".downloads"); let part = "";      // inside the shared tools folder, never in Downloads
+  const dir = path.join(path.dirname(toolsDir()), ".downloads"); let part = "", tmp = "";      // inside the shared tools folder, never in Downloads
   try {
     const info = await newest(); fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, info.file); part = file + ".part";
-    const r = await fetch(info.url, { headers: { "User-Agent": "aGoldenEditor" }, redirect: "follow" });
+    const r = await fetch(info.url, { headers: { "User-Agent": UA() }, redirect: "follow" });
     if (!r.ok) throw new Error("The download answered " + r.status + ".");
     const total = +r.headers.get("content-length") || info.size || 0, out = fs.createWriteStream(part), hash = crypto.createHash("sha256"), rd = r.body.getReader();
-    let got = 0, last = -1;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; const b = Buffer.from(value); out.write(b); hash.update(b); got += b.length; const p = total ? Math.floor((got * 100) / total) : 0; if (p !== last) { last = p; say(p, "Downloading…"); } }
-    await new Promise((ok, no) => out.end((err) => (err ? no(err) : ok())));
+    let got = 0, last = -1, wErr = null; out.on("error", (x) => { wErr = x; });      // (12-17) a full disk stops the download at once
+    for (;;) { const { done, value } = await rd.read(); if (done) break; if (wErr) throw wErr; const b = Buffer.from(value); if (!out.write(b)) await new Promise((ok) => out.once("drain", ok)); hash.update(b); got += b.length; const p = total ? Math.floor((got * 100) / total) : 0; if (p !== last) { last = p; say(p, "Downloading…"); } }
+    await new Promise((ok, no) => out.end((err) => (err || wErr ? no(err || wErr) : ok())));
+    // (12-17) a cut-off download is never used: it must be the whole file before the SHA-256 is even compared
+    if ((info.size && got !== info.size) || fs.statSync(part).size !== got) throw new Error("The download was cut off (" + got + " of " + (info.size || total) + " bytes). Try again.");
     if (hash.digest("hex") !== info.sha256) throw new Error("The download doesn't match the SHA-256 GitHub gives for it. It was deleted.");
     fs.renameSync(part, file); part = "";
     say(100, "Unpacking…");
-    const into = toolsDir(), tmp = into + ".new";
+    const into = toolsDir(); tmp = into + ".new";
     fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
     await agUnpack(file, tmp);
     const found = {};
@@ -85,15 +92,17 @@ async function get(e) {
     fs.renameSync(found["ffmpeg.exe"], path.join(into, "ffmpeg.exe"));
     if (found["ffprobe.exe"]) fs.renameSync(found["ffprobe.exe"], path.join(into, "ffprobe.exe"));
     if (found.lic) fs.renameSync(found.lic, path.join(into, "LICENSE.txt"));          // the build's own licence stays next to it
-    fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(file, { force: true });
+    fs.rmSync(tmp, { recursive: true, force: true }); tmp = ""; fs.rmSync(file, { force: true });
     return { ok: true, path: path.join(into, "ffmpeg.exe") };
-  } catch (err) { if (part) { try { fs.rmSync(part, { force: true }); } catch {} } return { ok: false, error: String(err.message || err) }; }
-  finally { busy = false; }
+  } catch (err) { if (part) { try { fs.rmSync(part, { force: true }); } catch {} }
+    if (tmp) { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {} }      // (12-17) no half-unpacked folder is left
+    return { ok: false, error: String(err.message || err) }; }
+  finally { busy = false; try { fs.rmdirSync(dir); } catch {} }      // the download folder goes when it is empty
 }
 
 exports.setup = function () {
   find(); tf.setup({ ffmpeg: SPEC });          // Choose a file… / Forget my choice
-  ipcMain.handle("ff-status", () => { const p = find(), b = !!p && p === bundled(); return { path: p, bundled: b, how: b ? "bundled" : tf.how("ffmpeg"), chosen: tf.chosen("ffmpeg"), looked: p ? [] : tf.looked("ffmpeg"), get: WIN && !p, apt: !WIN && !p ? "sudo apt install ffmpeg" : "" }; });
+  ipcMain.handle("ff-status", () => { const p = find(), b = !!p && p === bundled(); return { path: p, bundled: b, how: b ? "bundled" : p && p === tf.chosen("ffmpeg") ? "chosen" : tf.how("ffmpeg"), chosen: tf.chosen("ffmpeg"), looked: p ? [] : tf.looked("ffmpeg"), get: WIN && !p, apt: !WIN && !p ? "sudo apt install ffmpeg" : "" }; });
   ipcMain.handle("ff-info", async () => { try { return Object.assign({ ok: true }, await newest()); } catch (err) { return { ok: false, error: String(err.message || err) }; } });
   ipcMain.handle("ff-get", (e) => get(e));
   ipcMain.handle("ff-site", () => shell.openExternal("https://ffmpeg.org"));

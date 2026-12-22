@@ -1,124 +1,143 @@
-<!-- source-sha256: 1f3191d200de70aeedb4d4f67e4e64a943f9d35b6a04898e504f785f930f3f99 -->
+<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
 > Bu sayfa makine çevirisidir ve hatalar içerebilir. Esas alınan sayfa İngilizce olandır: [README.md](README.md).
 
 # aGoldenEditor
 
-Zaman çizelgesi ve dışa aktarma kuyruğu olan bir video düzenleyici. Windows ve Linux için.
+Zaman çizelgesi ve dışa aktarma kuyruğu olan bir video editörü. Windows ve Linux için.
 
-- **Düzenle:** videolar, resimler ve ses ekleyin (veya bırakın), bunları zaman çizelgesindeki sıralara yerleştirin, bölün, kırpın, taşıyın,
-  geçişler uygulayın, bir klipsin boyutunu, konumunu, rengini ve hızını değiştirin, başlıklar ve renkli arka planlar ekleyin, seslendirme kaydedin
-  ve her şeyi Geri Al / Yinele. Projeler, seçtiğiniz herhangi bir yere `.agedit` dosyaları olarak kaydedilir.
-- **Dışa Aktar:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF veya yalnızca ses (MP3, WAV, FLAC), seçtiğiniz boyut, kare hızı ve kalitede veya bir dosya boyutuna kadar. Dışa aktarmalar bir kuyruğa gider ve bilgisayarınızda **ffmpeg** tarafından yapılır (aşağıya bakın: uygulama, onu edinmenize yardımcı olur; bir grafik kartı video kodlayıcısı varsa onu kullanır).
-- **✨ Bir düzeni tanımlayın** (isteğe bağlı, kapalı): kendi Claude API anahtarınızla (Ayarlar → Claude), istediğinizi yazın ("0:10'dan 0:15'e kesin", "müziği sonunda soldurun") ve Claude düzenlemeleri yapar; tek bir Geri Al hepsini geri alır. Yalnızca zaman çizelgesinin düzeni (klip adları, genellikle dosya adları, zamanlar ve ayarlar) gönderilir, asla videonuz veya sesiniz gönderilmez. Bunun için Anthropic'e ödeme yaparsınız.
-- **AI, istediğinizde görünmez.** Ayarlar → **AI özelliklerini göster** başlangıçta kapalıdır: açana kadar uygulamanın hiçbir yerinde AI ile ilgili hiçbir şey görünmez, her AI ayarı kapalıdır ve hiçbir şey asla bir AI'ye gönderilmez.
-- **Başlangıçta hiçbir şey açık değildir.** Ayarlardaki her anahtar kapalıdır (snapping, taslaklar, önizleme kopyaları, zaman çizelgesindeki klip resimleri ve ses şekilleri, son projeleri hatırlama ve diğerleri): istediğinizi açın.
+- **Önce video:** bir bilgisayarda, video kenardan kenara uzanır ve düğmeleri üzerinde yer alır; medya dosyalarınız onun altında tek bir film şeridi gibidir (bir arama kutusuyla), ardından zaman çizelgesi gelir; bir kliğin (veya projenin) ayarları videonun üzerine açılır. Dar bir pencere, yığılmış sayfa düzenini korur.
+- **Düzenle:** videolar, resimler ve sesler ekleyin (veya sürükleyip bırakın), onları zaman çizelgesinde satırlara yerleştirin, bölün, kırpın, taşıyın, soluklaştırın, bir kliğin boyutunu, konumunu, rengini ve hızını değiştirin, başlıklar ve renkli arka planlar ekleyin, seslendirme kaydedin ve her şeyi Geri Al / Yeniden Yap yapın. Projeler, seçtiğiniz herhangi bir yere `.agedit` dosyaları olarak kaydedilir.
+- **Geçişler ve efektler:** Dissolve, Dip to black, sağdan veya soldan kaydırma; **Bir alanı bulanıklaştır** (bir yüz, bir isim, bir plaka), **Yeşil ekran** ve kısa klipler için **Tersine**. Önizleme ve dışa aktarma aynı şeyi yapar.
+- **Ses:** ses seviyesi bir klip boyunca değişebilir; **Diğer sesin altında**, başka bir satırda ses varken bir ses kliğini 6, 12 veya 18 dB düşürür; **Sessizlikleri kaldır**, herhangi bir değişiklik yapılmadan önce neyin gideceğini (kırmızıyla) gösterir ve denemek için üç ayar sunar.
+- **Dışa Aktar:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF veya sadece ses (MP3, WAV, FLAC), seçtiğiniz boyutta, kare hızında ve kalitede veya bir dosya boyutuna kadar indirgenmiş. **Hazır ayarlar** (YouTube 1080p ve 4K, Discord 10 MB, Küçük dosya, GIF, Sadece ses, Ana ve kendi ayarlarınız), videonuzun bir karesi ve dosyanın yaklaşık ne kadar büyük olacağı. Dışa aktarmalar bir kuyruğa girer ve bilgisayarınızda **ffmpeg** tarafından oluşturulur (aşağıya bakın: uygulama bunu almanızda size yardımcı olur; varsa grafik kartınızın video kodlayıcısını kullanır). Tek bir dışa aktarım için çok fazla klip içeren bir zaman çizelgesi: uygulama, In ve Out kullanarak parça parça dışa aktarmanızı söyler.
+- **✨ Bir düzenlemeyi açıkla** (isteğe bağlı, kapalı: Ayarlar → AI/Internet başlangıçta Kapalıdır): ne istediğinizi yazın ("0:10'dan 0:15'e kes", "sonda müziği soluklaştır") ve seçtiğiniz yapay zeka düzenlemeleri yapar; tek bir Geri Al hepsini geri alır. Yalnızca zaman çizelgesinin düzeni gönderilir (klip adları, genellikle dosya adları, zamanlar ve ayarlar), asla video veya sesiniz değil. Kimin yanıt vereceği sizin seçiminizdir: **Claude** (kendi anahtarınız, `api.anthropic.com`), **OpenRouter** (kendi anahtarınız, `openrouter.ai`; ücretsiz modeller, gönderdiklerinizi saklayabilecek sağlayıcılar tarafından çalıştırılır ve kartta bu belirtilir), **Diğer hizmet** (girdiğiniz herhangi bir OpenAI uyumlu adres ve anahtar) veya **Bu PC'de** (Ollama `127.0.0.1:11434` adresinde: hiçbir şey bilgisayarınızdan çıkmaz). Birkaçını işaretleyin ve her ✨ bu sefer hangisinin yanıt vereceğini sorar.
+- **Yapay zeka başlangıçta Kapalıdır ve İnternet kapalı başlar.** Ayarlar → AI/Internet'te bir yapay zeka seçene kadar, uygulamanın hiçbir yerinde ✨ çubuğu görünmez ve hiçbir şey asla bir yapay zekaya gönderilmez. **İnternet** kapalıyken, güncelleme kontrolleri dışında (kendi anahtarları) uygulamada hiçbir şey çevrimiçi gitmez.
+- **Yedekleme (isteğe bağlı, kapalı):** Ayarlar'ın yanındaki kaydetme simgesi. Bu uygulamanın ayarlarının kopyaları, seçtiğiniz yerlere: bir klasör (OneDrive, Google Drive ve Dropbox klasörleri de çalışır), bir USB bellek veya WebDAV / Nextcloud (girdiğiniz bir adres, yalnızca İnternet açıkken). Anahtarlarınız, bir şifreyle kilitlemeniz durumunda yalnızca bir kopyada saklanır (AES-256-GCM). **Karşılaştır**, bir kopyanın neyi değiştireceğini gösterir ve **Geri getir** onu geri yükler.
+- **Ayarlar → Kayıtlar:** uygulama, yalnızca bu bilgisayarda kendi hatalarının kısa bir listesini tutar (`Settings\logs\errors.txt`, en fazla 512 KB); hiçbir şey gönderilmez. **Kayıtlarımı dışa aktar**, kullanıcı adınızla, bu bilgisayarın adı, ana dizininiz, e-posta ve internet adresleriniz ve anahtarlarınız çıkarılmış bir kopyayı kaydeder ve kaydetmeden önce gösterir.
+- **Diğer aGolden uygulamalarıyla aynı görünüm:** üst satırdaki sekmeler, sağda Ayarlar. Geniş bir pencerede Ayarlar bir panodur: her grup 2 veya 3 sütunda bir kart, üstte tek bir arama (yakın eşleşmeleri de bulur), altta güncellemeler ve Tehlike bölgesi. Büyük metin (150%, 200%) daha dar bir pencere sayılır ve bir dokunmatik ekranda sekmeler arasında geçiş yapmak için sola veya sağa kaydırırsınız.
+- **Başlangıçta hiçbir şey açılmaz.** Ayarlar'daki her anahtar kapalı başlar (kenara yapıştırma, taslaklar, önizleme kopyaları, zaman çizelgesindeki klip resimleri ve ses şekilleri, son projeleri hatırlama, Yedekleme ve diğerleri): istediğinizi açın.
 
-## Languages
+## Diller
 
 [English](README.md) · [Français](README.fr.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Türkçe](README.tr.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
 15 dil: English, Français, Español, Deutsch, Português (Brasil), Italiano, Nederlands, Polski, Русский,
-Українська, Türkçe, 日本語, 한국어, 简体中文 ve 繁體中文. İngilizce dışındaki tüm diller yerel bir yapay zeka modeliyle çevrildi ve ardından
-kontrol edildi: birkaç satır İngilizce kalabilir veya biraz garip okunabilir. Düzeltmeler bekliyoruz (bir sorun açın).
+Українська, Türkçe, 日本語, 한국어, 简体中文 ve 繁體中文. İngilizce dışındaki tüm diller yerel bir yapay zeka modeliyle çevrilmiş ve ardından
+kontrol edilmiştir: birkaç satır İngilizce kalabilir veya biraz sert okunabilir. Düzeltmeler memnuniyetle karşılanır (bir issue açın).
 
-Uygulama, cihazınızda varsa cihazınızın dilinde açılır, aksi takdirde İngilizce olarak açılır. **Ayarlar → Dil** istediğiniz
-zaman değiştirir: bir arama kutusu içeren, katlanabilir bir menü, her dil kendi adıyla yazılmıştır. Tüm metin uygulamanın
-içindedir (`web/lang/`): hiçbir şey çevrimiçi olarak çevrilmez ve hiçbir şey indirilmez.
+Uygulama, cihazınızın diline sahipse bu dilde, aksi takdirde İngilizce olarak açılır. **Ayarlar → Dil** seçeneği bunu her zaman değiştirir: katlanabilir bir menü, bir arama kutusu ve her dil kendi adıyla yazılmış. Tüm metinler uygulamanın kendisindedir (`web/lang/`): çevrimiçi olarak hiçbir şey çevrilmez ve hiçbir şey indirilmez.
 
-## Özel Teşekkürler
+## Özel teşekkürler
 
-- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): insan beyni, testler ve fikirler
-- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): insan beyni, testler ve fikirler
-- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): insan beyni, testler ve fikirler
-- **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): insan beyni, testler ve fikirler
+- **Leyley** ([@ThatGirlLeyley](https://github.com/ThatGirlLeyley)): insan beyni, test ve fikirler
+- **ryuuko-kryoto** ([@ryuuko-kryoto](https://github.com/ryuuko-kryoto)): insan beyni, test ve fikirler
+- **licorecoil** ([@licorecoil](https://github.com/licorecoil)): insan beyni, test ve fikirler
+- **paranoid.K** ([@ParanoidKryoTo](https://github.com/ParanoidKryoTo)): insan beyni, test ve fikirler
 
 ## Önizleme
 
 <table>
-<tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Düzenle"></a><br><b>Düzenle</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Ayarlar (her şey kapalı)"></a><br><b>Ayarlar (her şey kapalı)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Düzenle"></a><br><b>Düzenle</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Ayarlar (hepsi kapalı)"></a><br><b>Ayarlar (hepsi kapalı)</b></td></tr>
 </table>
 
-<sub>Ekran görüntüleri, bu koddan oluşturulan uygulamanın kendi arayüzüdür (adının yanındaki küçük *Web* etiketi, çekildikleri önizleme modunu gösterir). Gösterilen yollar uydurmadır (`C:\Users\You\…`).</sub>
+<sub>Ekran görüntüleri, bu kodla oluşturulan uygulamanın kendi arayüzüdür (isminin yanındaki küçük *Web* etiketi, görüntülerin alındığı önizleme modudur). Gösterilen yollar uydurmadır (`C:\Users\You\…`).</sub>
 
-## İlk Başlatma
+## İlk açılış
 
-Uygulamayı ilk açışınızda (ve bir güncellemeden sonra bir kez), kısa bir **Başlangıç Ayarı** tüm ayarları tek tek ekranlarda gözden geçirir. Siz değiştirmediğiniz sürece hiçbir şey değişmez; **Başlangıç Ayarını Atla** her şeyi olduğu gibi bırakır ve Ayarlar → Başlangıç Ayarı → **Başlangıç Ayarını Tekrar Çalıştır** tekrar gösterir. **Çıkışta Sor** (Ayarlar, kapalı) X ve Çıkış'ın önce sormasını sağlar.
+İlk açtığınızda (ve bir güncellemeden sonra bir kez), kısa bir **Başlangıç kurulumu** her ayarı gözden geçirir: atlayabileceğiniz adımlardan oluşan bir yol, her adımın ayarları ne değiştirdiğinizi ve **Geri Al**, Geri ve İleri seçeneklerini her zaman görünürde tutan büyük kartlar halinde. Hiçbir şey siz değiştirmedikçe değişmez; **Başlangıç kurulumunu atla** her şeyi olduğu gibi bırakır ve Ayarlar → Başlangıç kurulumu → **Başlangıç kurulumunu tekrar çalıştır** onu tekrar gösterir. Bu bilgisayardaki başka bir aGolden uygulaması tercihlerini kaydettiyse, kurulum onun temasını, dilini, aGoldenHub çubuğunu ve Pencere anahtarlarını aktarabilir (ilk olarak kapalı; yalnızca bu uygulamaların bu bilgisayar üzerindeki kendi klasörleri okunur). **Çıkıştan önce sor** (Ayarlar, kapalı) X ve Çıkış'ın önce sormasını sağlar.
 
-## Install
+## Kurulum
 
-[Releases](https://github.com/SirGoldenTaco/agoldeneditor-public/releases) adresinden en yeni dosyayı indirin:
+En yeni dosyayı [Releases](https://github.com/SirGoldenTaco/agoldeneditor-public/releases) adresinden indirin:
 
-- **Windows:** `aGoldenEditor.exe` (kurulum gerektirmez).
-- **Linux:** `aGoldenEditor.AppImage`: bir program olarak çalışmasına izin verin (`chmod +x`), ardından başlatın.
+- **Windows:** `aGoldenEditor.exe` (kurulacak bir şey yok).
+- **Linux:** `aGoldenEditor.AppImage`: program olarak çalıştırılmasına izin verin (`chmod +x`), ardından başlatın.
 
-Uygulama, yalnızca siz istediğinizde (Ayarlar → Güncellemeleri Kontrol Et) veya etkinleştirdiğinizde her açılışında güncelleme kontrolü yapar. Bulduğu yeni bir sürüm, yalnızca Güncelle'ye tıkladığınızda kurulur, aksi takdirde **Güncellemeleri Kontrol Et'e tıkladığımda hemen kur** (Ayarlar → Güncellemeler, başlangıçta kapalı) seçeneğini etkinleştirmeniz gerekir.
+Uygulama, güncellemeleri yalnızca siz istediğinizde (Ayarlar → Check for updates) veya bunu açtıysanız her açılışta kontrol eder. Bulduğu yeni sürüm, **Install right away when I press Check for updates** seçeneğini (Ayarlar → Updates, ilk olarak kapalı) açmadığınız sürece yalnızca Güncelle düğmesine bastığınızda kurulur.
 
-.exe ve AppImage, koyduğunuz herhangi bir klasörden çalışır ve istediğiniz zaman taşıyabilirsiniz: uygulamanın sakladığı şeyler kendi klasöründedir (bkz. [Nereye Kaydeder](#where-it-keeps-things)), asla yanında değil.
+.exe ve AppImage dosyalarını hangi klasöre koyarsanız oradan çalışır ve istediğiniz zaman taşıyabilirsiniz: uygulamanın sakladığı veriler kendi klasöründedir (bkz. [Where it keeps things](#where-it-keeps-things)), asla yanındaki klasörde değil.
 
-## İnternet Üzerinden Ne Gönderir
+## İnternet üzerinden ne gönderir
 
-Kendi başına: hiçbir şey. Açıldığında internetten hiçbir şey yüklenmez (yazım denetleyicisi kapalıdır). Videolarınız,
-resimleriniz ve sesiniz asla bilgisayarınızdan ayrılmaz.
+Kendi başına: hiçbir şey. Açıldığında internetten hiçbir şey yüklenmez (yazım denetimi kapalıdır). Videolarınız,
+resimleriniz ve sesleriniz asla bilgisayarınızdan çıkmaz.
 
-- **Güncellemeleri Kontrol Et** (tıkladığınızda veya her açılışında etkinleştirdiğinizde): bu depodaki
-  Sürümler sayfasından en son sürümü ister.
-- **✨ Düzenlemeyi Açıklayın** (yalnızca etkinleştirir, anahtarınızı eklerseniz ve "Yap"a basarsanız): kelimeleriniz ve zaman çizelgesinin düzeni
-  (klip adları, genellikle dosya adları, zamanlar ve ayarlar) anahtarınızla birlikte Anthropic'in API'sine gider.
-- **aGoldenHub kartı ve çubuğu** (Ayarlar → aGoldenHub): kart, diğer herkese açık aGolden uygulamalarından birini ve [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) bağlantısını gösterir; **Uygulamanın alt kısmında aGoldenHub çubuğunu göster** (başlangıçta kapalıdır) bunları geçiren bir çubuk ekler. Her ikisi de
-  düz bağlantıdır: herhangi birine tıklayana kadar hiçbir şey yüklenmez veya gönderilmez.
+**Ayarlar → AI/İnternet → İnternet** başlatır: kapalıyken, uygulamadaki hiçbir şey **Güncelleme kontrolü** dışında
+(Updates altında kendi anahtarlarına sahiptir) çevrimiçi olmaz. Önce kapatıldığında neyin durduğu gösterilir.
 
-## Neleri Nerede Saklar
+- **Güncelleme kontrolü** (bastığınızda veya bunu açtıysanız her açılışta): bu depoyun
+  Releases sayfasından en yeni sürümü ister.
+- **✨ Bir düzenlemeyi açıkla** (yalnızca bir yapay zeka seçip anahtarını ekleyip ve Yap'a bastığınızda): kelimeleriniz ve zaman çizelgesinin düzeni
+  (klip adları, genellikle dosya adları, süreler ve ayarlar) seçtiğiniz yapay zekaya gider: `api.anthropic.com` (Claude), `openrouter.ai` (OpenRouter), yazdığınız adres (Diğer hizmet) veya bu bilgisayardan hiçbir yere (Bu PC'de, `127.0.0.1:11434`). **Test** ve **Yenile** o hizmetin model listesini ister.
+- **WebDAV / Nextcloud'a yedekle** (yalnızca o yeri ekleyip İnternet açıkken): ayarlar kopyası, verdiğiniz kullanıcı adı ve uygulama şifresiyle yazdığınız adrese gider.
+- **Al** (Ayarlar → Araçlar, yalnızca İnternet açıkken, bastığınızda ve evet dediğinizde): ffmpeg'in GitHub release sayfasından
+  en yeni derlemeyi ister, ardından o tek dosyayı indirir (bkz. [ffmpeg](#ffmpeg)).
+- **aGoldenHub kartı ve çubuğu** (Ayarlar → aGoldenHub): kart, diğer herkese açık aGolden uygulamalarından birini,
+  [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public)'e bir bağlantıyla gösterir; **Uygulamanın alt kısmında aGoldenHub çubuğunu göster** (ilk başta kapalı) onları gezen bir çubuk ekler. İkisi de
+  düz bağlantılardır: birine tıklamadan hiçbir şey yüklenmez veya gönderilmez.
 
-- **Windows:** Uygulamanın sakladığı her şey, kendi Windows hesabınızdaki tek bir klasörde bulunur: `C:\Users\<you>\aGolden\aGoldenEditor`:
-  `Settings` (ayarları, etkinleştirirseniz son projeler listesi, önizleme kopyaları, açık projenin taslağı, önizleme ses düzeyi, bir tane eklerseniz Claude API anahtarınız), `Files` (dışa aktarımlarınız ve seslendirmeleriniz (`Files\Recordings`), başka bir klasör seçmediğiniz sürece) ve uygulama yardımcı bir programa ihtiyaç duyarsa `bin` (her başlatmada SHA-256 ile kontrol edilir; hiçbir şey geçici bir klasörden çalıştırılmaz). Yalnızca hesabınız bunu açabilir, bu nedenle paylaşımlı bir bilgisayardaki her hesabın kendi klasörü vardır.
-- **Linux:** Aynı şekilde, `~/aGolden/aGoldenEditor` içinde.
-- **.exe (veya AppImage) herhangi bir klasörde bulunabilir** ve istediğiniz zaman taşıyabilirsiniz: hiçbir şey bulunduğu yere bağlı değildir. Kendisi asla hareket etmez.
-- **Daha eski bir sürümden geçiş:** Ayarları bir kez `%APPDATA%\aGoldenEditor` (Linux `~/.config/aGoldenEditor`) konumundan buraya taşır; eski klasör yalnızca kopyalama kontrol edildikten sonra kaldırılır. Daha eski bir sürümün hala dosya içerdiği bir dosya klasörü kullanılıyorsa, kullanılmaya devam eder (hiçbir şey kendi başına hareket etmez).
-- **Anahtarlar (Claude API anahtarınız) şifreli olarak saklanır:** Windows'ta hesabınız için Windows'un kendi korumasıyla (DPAPI), Linux'ta sistem anahtar halkasında (anahtar halkası yoksa: yalnızca uygulama çalışırken, bu nedenle bir sonraki sefer tekrar girersiniz). Daha eski bir sürümde düz metin olarak saklanan anahtar, ilk okunduğunda şifrelenir.
+## Verilerini nerede tutar
 
-**Settings → Değiştir…** başka bir klasör seçer; **Varsayılanı Kullan** geri döner. Değiştirdiğinizde, uygulama zaten kaydedilmiş olanları taşımak isteyip istemediğinizi sorar: yalnızca orada yaptığı dışa aktarımlar (dışa aktarım listesi) taşınır; o klasördeki diğer her şey kalır ve kendi klasörü yoksa hiçbir şey sorulmaz. Settings → **Bu Uygulamanın Klasörü** → **Aç** uygulamanın kendisinin nerede olduğunu gösterir.
+- **Windows:** uygulamanın tuttuğu her şey, kendi Windows hesabınızın tek bir klasöründe, `C:\Users\<you>\aGolden\aGoldenEditor`:
+  `Settings` (ayarları, kendi dışa aktarma ön ayarlarınız, açıksanız son projeler listesi, önizleme kopyaları, açık projenin taslağı, önizleme ses düzeyi, eklerseniz şifrelenmiş yapay zeka anahtarlarınız ve kendi hatalarını içeren `logs`), `Backups` (sadece açıksanız Yedekleme'nin yaptığı kopyalar), `Files` (başka bir klasör seçmediyseniz dışa aktarmalarınız ve seslendirmeleriniz (`Files\Recordings`)) ve uygulama yardımcı bir programa ihtiyaç duyarsa `bin` (her başlatmadan önce SHA-256 ile kontrol edilir; geçici bir klasörden hiçbir şey çalıştırılmaz). Bunu yalnızca kendi hesabınız açabilir, bu yüzden paylaşılan bir PC'deki her hesabın kendi klasörü vardır.
+- **Linux:** aynı şey, `~/aGolden/aGoldenEditor` içinde.
+- **.exe (veya AppImage) herhangi bir klasörde durabilir** ve istediğiniz zaman taşıyabilirsiniz: hiçbir şey nerede olduğuyla ilgili değildir. Kendi kendine asla taşınmaz. Ayarlar → **Uygulamanın yeri** bunu gösterir: **Göster** klasörünü açar, **Taşı…** uygulamayı seçtiğiniz bir klasöre kopyalar, Windows ile Başlat ve kısayollarını yeni dosyaya taşır, oradan yeniden başlatır ve eski dosyayı siler.
+- **Daha önceki bir sürümden geliyorsanız:** ayarları bir kez `%APPDATA%\aGoldenEditor` (Linux `~/.config/aGoldenEditor`) buraya taşınır; eski klasör, kopya kontrol edildikten sonra kaldırılır. Daha önceki bir sürümün kullandığı ve hâlâ dosyalar içeren bir dosyalar klasörü kullanılmaya devam eder (hiçbir şey kendi kendine taşınmaz). Daha önceki bir sürümde eklenmiş bir Claude anahtarı korunur: kullanmak için Ayarlar → AI/Internet'ten Claude'u seçin.
+- **Tuşlar ve şifreler (yapay zeka anahtarlarınız ve WebDAV ile Yedekleme şifreleri) şifreli tutulur:** Windows'ta hesabınız için Windows'un kendi korumasıyla (DPAPI), Linux'ta sistem anahtarlığında (anahtarlık yoksa: yalnızca uygulama çalışırken, bu yüzden bir sonraki seferde tekrar girersiniz).
+  Daha önceki bir sürümün düz metin olarak tuttuğu bir anahtar, ilk okunduğunda şifrelenir.
 
-## Bilgisayarınızda Ne Yazar
+**Ayarlar → Dosyaların kaydedildiği yer → Değiştir…** başka bir klasör seçer; **Varsayılanı kullan** geri döner. Değiştirdiğinizde, uygulama zaten kaydedilenlerin taşınmasını isteyip istemediğinizi sorar: yalnızca orada yaptığı dışa aktarmalar (dışa aktarma listesi) taşınır; o klasördeki başka hiçbir şey kalmaz ve kendi dosyası yoksa hiçbir şey sorulmaz. Ayarlar → **Bu uygulamanın klasörü** → **Aç** `C:\Users\<you>\aGolden\aGoldenEditor` klasörünü açar.
 
-Uygulama çalışırken, kendi `Settings` klasöründe saniyede yaklaşık iki kez iki küçük not dosyası arar: `quit.txt`, [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) tarafından güncelleme, kaldırma veya uygulamayı kapatmadan önce veya uygulamanın ikinci bir kopyası tarafından **Zorla Kapat** seçeneğini seçtiğinizde (açık kopya daha sonra normal şekilde kapanır) bırakılan ve `raise.txt`, aGoldenHub tarafından uygulamayı zaten açıkken tıkladığınızda (öne çıkar) bırakılan. Uygulama notu siler ve ondan hiçbir şey okumaz; ayrıca başlatıldığında kalan bir dosyayı da siler. Hiçbir şey çevrimiçi gitmez.
+## Bilgisayarınıza ne yazar
 
-- projeleriniz (`.agedit`) bunları kaydettiğiniz yer ve C:\Users\<you>\aGolden\aGoldenEditor\Files (Linux: ~/aGolden/aGoldenEditor/Files; veya Dışa Aktar'da seçtiğiniz klasör) konumundaki dışa aktarımlar;
-- C:\Users\<you>\aGolden\aGoldenEditor\Files\Recordings konumundaki seslendirmeleriniz;
-- `Settings` klasöründe: ayarlarınız, bir dosyayı seçtiyseniz ffmpeg'in bulunduğu yer, son projelerin listesi (yalnızca **Son projelerimi hatırla** seçeneğini açarsanız; ✕ birini kaldırır), oynatılamayan videoların daha hafif önizleme kopyaları (yalnızca bunu açarsanız) ve açık projenin taslağı (yalnızca 20 saniyede bir bunu açarsanız veya kapatmadan önce Taslak olarak kaydet seçeneğini seçerseniz).
+Uygulama çalışırken, kendi `Settings` klasöründe iki küçük not dosyasını yaklaşık saniyede iki kez arar: Güncelleme, kaldırma veya uygulamayı kapatmadan önce [aGoldenHub](https://github.com/SirGoldenTaco/agoldenhub-public) tarafından bırakılan `quit.txt` (veya **Force close** seçeneğini seçtiğinizde bu uygulamanın ikinci bir kopyası tarafından bırakılan; açık kopya o zaman normal şekilde kapanır) ve uygulama zaten açıkken orada tıkladığınızda aGoldenHub tarafından bırakılan `raise.txt` (ön plana gelir). Uygulama notu siler ve içinden hiçbir şey okumaz; başlarken kalan bir notu da siler. Hiçbir şey çevrimiçi gitmez.
+
+- projelerinizi (`.agedit`) kaydettiğiniz yerler ve C:\Users\<you>\aGolden\aGoldenEditor\Files içindeki dışa aktarımlar (Linux: ~/aGolden/aGoldenEditor/Files; veya
+  Dışa Aktar'da seçtiğiniz klasör);
+- kaydettiğiniz seslendirme dosyaları, C:\Users\<you>\aGolden\aGoldenEditor\Files\Recordings içinde;
+- `Settings` klasöründe: ayarları, Choose a file… ile seçtiyseniz ffmpeg'in konumu, son projeler listesi (yalnızca **Remember my recent
+  projects** seçeneğini açarsanız; ✕ birini listeden çıkarır), olduğu gibi oynatılamayan videoların daha hafif önizleme kopyaları
+  (yalnızca bunu açarsanız), açık projenin taslağı (yalnızca bunu açarsanız her 20 saniyede bir veya kapatmadan önce Save as draft seçeneğini seçtiğinizde), kendi dışa aktarma ön ayarlarınız, yapay zeka anahtarlarınız
+  (yalnızca eklerseniz, şifrelenmiş), hata listesi (`logs\errors.txt`, en fazla 512 KB, bir önceki dosya saklanır; Reset boşaltır)
+  ve `look.json` (teması, dili, aGoldenHub çubuğu ve Window anahtarları, böylece başka bir aGolden uygulamasının başlangıç ayarları bunları
+  sunabilir);
+- yedeklemelerin kopyaları, yalnızca Backup'i açarsanız: `C:\Users\<you>\aGolden\aGoldenEditor\Backups` (Linux
+  `~/aGolden/aGoldenEditor/Backups`) ve seçtiğiniz yerlerde;
+- çok uzun bir zaman çizelgesi dışa aktarılırken, dışa aktarımın kendi geçici klasöründeki bir dosyada filtre listesi.
 
 ## ffmpeg
 
-Uygulama, videolarınızı, resimlerinizi ve sesinizi eklemek, önizleme kopyaları oluşturmak ve her dışa aktarım için **ffmpeg** kullanır, ancak kendisiyle birlikte gelmez: onu kendi lisansı (GNU GPL) altında yapımcısından kendiniz edinmeniz gerekir.
+Uygulama, videolarınızı, resimlerinizi ve seslerinizi eklemek, önizleme kopyaları oluşturmak ve her tür dışa aktarma işlemi için **ffmpeg** kullanır ancak bunu birlikte sunmaz: ffmpeg'i kendi üreticilerinden, kendi lisansı altında (GNU GPL) kendiniz edinirsiniz.
 
-- **Windows:** **Ayarlar → Araçlar → Edin**. Yalnızca buna bastığınızda ve dosyanın adını, boyutunu ve kaynağını belirttikten sonra, en son kararlı ffmpeg sürümünü [BtbN'nin FFmpeg Derlemeleri](https://github.com/BtbN/FFmpeg-Builds) adresinden (GitHub; bu sayfa her derlemenin nasıl yapıldığını ve hangi kaynaklardan geldiğini gösterir) indirir, SHA-256'yı GitHub'ın o dosya için verdiği değerle karşılaştırır ve `ffmpeg.exe` ve `ffprobe.exe` dosyalarını (derlemenin lisansı ile birlikte) uygulamanın kendi klasörüne çıkarır. Windows'a hiçbir şey kurulmaz. Çıkarma işlemi Windows'un kendi `tar.exe` (System32 içinde) kullanır; bu başarısız olursa, Windows PowerShell'in `Expand-Archive` komutu denenir. Her ikisi de Windows'un bir parçasıdır, gizli olarak çalışır ve internet üzerinden başka bir şey gönderilmez. İkisi de işe yaramazsa, mesaj her birinin yanıtını ve indirilen dosyanın nerede saklandığını söyler, böylece kendiniz çıkarabilir ve **Bir dosya seç…** (bu mesaj şu anda yalnızca İngilizce) seçeneğini kullanabilirsiniz.
-- **Edin**'den ffmpeg, `%LOCALAPPDATA%\aGolden tools` (Linux: `~/.local/share/aGolden tools`) klasöründe saklanır. Diğer aGolden uygulamaları aynı klasörü kullanır, bu nedenle birinde edindiğiniz ffmpeg diğerleri tarafından bulunur: bir kez edinin. Önce burada, ardından seçtiğiniz dosya, standart kurulum klasörleri ve PATH aranır.
-- **Zaten ffmpeg'iniz var mı?** Uygulama ayrıca onu standart kurulum klasörlerinde, winget, Chocolatey ve Scoop klasörlerinde ve PATH'inizde de bulur. Veya kopyanızı işaret etmek için **Bir dosya seç…** (Ayarlar → Araçlar) düğmesine basın (yalnızca bu cihazda hatırlanır; **Seçimimi unut** geri alır). Başka uygulamaların kendi klasörlerine asla bakmaz.
-- **Linux:** Sistem paket yöneticinizle kurun (örneğin `sudo apt install ffmpeg`).
+- **Windows:** **Ayarlar → Araçlar → Get it** (bunun için **İnternet**in açık olması gerekir: Ayarlar → AI/İnternet, başlangıçta kapalıdır). Sadece bu düğmeye bastığınızda ve hangi dosya, ne kadar büyük ve nereden olduğu belirtildikten sonra, en güncel kararlı ffmpeg derlemesini [BtbN's FFmpeg builds](https://github.com/BtbN/FFmpeg-Builds) adresinden (GitHub; bu sayfa her derlemenin nasıl yapıldığını ve hangi kaynaklardan geldiğini gösterir) indirir, GitHub'ın bu dosya için verdiği SHA-256 değeriyle karşılaştırır ve `ffmpeg.exe` ile `ffprobe.exe` dosyalarını (derlemenin lisansı ile birlikte) uygulamanın kendi klasörüne açar. Kesintiye uğrayan bir indirme reddedilir ve yarıda kalmış hiçbir dosya bırakılmaz. Windows'a hiçbir şey kurulmaz. Dosya açma işlemi Windows'un kendi `tar.exe` programını ( `System32` içinde) kullanır; bu başarısız olursa Windows PowerShell'in `Expand-Archive` komutu denenir. İkisi de Windows'un bir parçasıdır, gizli çalışır ve internet üzerinden başka hiçbir şey gönderilmez. Hiçbiri çalışmazsa, mesaj her birinin ne yanıt verdiğini ve indirilen dosyanın nerede saklandığını belirtir, böylece dosyayı kendiniz açabilir ve **Choose a file…** seçeneğini kullanabilirsiniz (bu mesaj şu an için yalnızca İngilizcededir).
+- **Get it** ile edinilen ffmpeg tek bir klasörde saklanır: `%LOCALAPPDATA%\aGolden tools` (Linux: `~/.local/share/aGolden tools`). Diğer aGolden uygulamaları da aynı klasörü kullanır, bu nedenle bunlardan birinde edindiğiniz ffmpeg diğerleri tarafından da bulunur: bir kez edinmeniz yeterlidir. **Choose a file…** ile seçtiğiniz dosya ilk sırada gelir, ardından bu klasör, standart kurulum klasörleri ve PATH gelir.
+- **Zaten ffmpeg'iniz var mı?** Uygulama, ffmpeg'i standart kurulum klasörlerinde, winget, Chocolatey ve Scoop klasörlerinde ve PATH'inizde de bulur. Veya kopyanıza işaret etmek için **Choose a file…** düğmesine basın (Ayarlar → Araçlar) (bu seçim yalnızca bu cihazda hatırlanır; **Forget my choice** seçimi geri alır). Başka uygulamaların kendi klasörlerinde asla arama yapmaz.
+- **Linux:** sistem paket yöneticinizle kurun (örneğin `sudo apt install ffmpeg`).
 
-ffmpeg orada olana kadar uygulama bunu bildirir (dosya eklemek ve dışa aktarmak için gereklidir).
+ffmpeg orada olana kadar, uygulama bunu belirtir (dosya ekleme ve dışa aktarma işlemleri bunu gerektirir).
 
-## Açılır Pencereler ve Komut Penceresi
+## Açılır pencereler ve komut pencereleri
 
-Her soru ve mesaj, uygulamanın kendi görünümünde kendi açılır penceresidir. Bir komut penceresi yalnızca iki durumda görünür ve uygulama içi bir açılır pencere önce bunun ne yaptığını bildirir: bir güncelleme yüklenirken (**v…'ye Güncelle**, **Zorla Güncelle** veya **Güncellemeleri Kontrol Et'e bastığımda Hemen Yükle**: Windows'un kendi komut istemi, uygulamanın kapanmasını bekler, yeni sürümü eski .exe dosyasının yerine koyar, uygulamayı yeniden açar ve kendisini kapatır) ve Tehlike Bölgesi'ndeki **Uygulamayı Sıfırla** / **Kaldır** işlemlerinde (işlemi uygulama kapandıktan sonra tamamlar).
+Her soru ve mesaj, kendi görünümüne sahip olan uygulamanın kendi açılır penceresidir. Bir komut penceresi yalnızca iki durumda gösterilir ve bir uygulama içi açılır pencere bunu, ne yaptığını belirterek önceden söyler: bir güncelleme yüklenirken (**Update to v…**, **Force update** veya **Install right away when I press Check for updates**: Windows'un kendi komut istemcisi uygulamanın kapanmasını bekler, yeni sürümü eski .exe'nin yerine koyar, uygulamayı tekrar açar ve kendini kapatır) ve Danger zone'daki **Reset the app** / **Uninstall** için (işlem, uygulama kapandıktan sonra tamamlanır).
 
-**Zorla Kapat** (zaten açık bir tane varken ikinci bir kopya açtığınızda sunulur): açık kopya yönetici olarak çalışıyorsa ve Windows kapatmasına izin vermiyorsa, bir açılır pencere bunu bildirir ve önce sorar. Yalnızca **Evet**'e bastıktan sonra uygulama bir kez Windows PowerShell'i penceresiz başlatır, Windows'tan yönetici hakları ister (Windows kendi sorusunu gösterir) ve o kopyayı kapatır; başka hiçbir şey çalıştırılmaz. **Hayır** her şeyi olduğu gibi bırakır.
+**Force close** (zaten açık bir kopya varken ikinci bir kopya açtığınızda önerilir): Açık kopya yönetici olarak çalışıyorsa ve Windows kapatmayı reddediyorsa, bir açılır pencere bunu belirtir ve önce sorar. Yalnızca **Yes** seçildikten sonra uygulama, Windows PowerShell'i bir kez, pencere olmadan başlatır, Windows'tan yönetici hakları ister (Windows kendi sorusunu gösterir) ve o kopyayı kapatır; başka hiçbir şey çalıştırılmaz. **No** seçeneği her şeyi olduğu gibi bırakır.
 
-**Çıkış Yap…?** sorusu (**Çıkış Yapmadan Önce Sor** açık olduğunda gösterilir) bir **Tekrar Sorma** kutusuna sahiptir: işaretlemek ve **Çıkış Yap**'a basmak **Çıkış Yapmadan Önce Sor**'u kapatır ve Ayarlar tekrar açar. Başka hiçbir açılır pencerede böyle bir kutu yoktur; Tehlike Bölgesi ve dosyaları taşıyan veya silen her şey her seferinde sorar.
+**Quit …?** sorusu (**Ask before quitting** açıkken gösterilir) bir **Don't ask again** kutusu içerir: Bu kutuyu işaretleyip **Quit** tuşuna basmak, **Ask before quitting** seçeneğini kapatır ve Ayarlar bunu tekrar açar. Başka hiçbir açılır pencerede böyle bir kutu yoktur; Danger zone ve dosyaları taşıyan veya silen her şey her seferinde sorar.
 
-## Kendi Kontrolünüz
+## Kendiniz doğrulayın
 
-- **Kod:** Uygulamanın çalıştığı her şey bu depoda (`desktop/` ve `web/`) bulunuyor.
-- **GitHub tarafından oluşturuldu:** Her sürüm, bu koddan ([`.github/workflows/build.yml`](.github/workflows/build.yml)), GitHub'ın kendi makinelerinde (Windows ve Linux) GitHub Actions tarafından oluşturulur; hiçbir şey manuel olarak yüklenmez. Her sürüm, commit'i adlandırır ve tam derlemeye bağlantı verir.
-- **İmzalı onaylar:** GitHub, her dosyayı oluşturan derlemenin kaydını imzalar. [GitHub CLI](https://cli.github.com) ile:
+- **Kod:** uygulamanın çalıştırdığı her şey bu repoda (`desktop/` ve `web/`).
+- **GitHub tarafından derlendi:** her sürüm, bu koddan GitHub Actions tarafından oluşturulur ([`.github/workflows/build.yml`](.github/workflows/build.yml)), GitHub'ın kendi makinelerinde (Windows ve Linux); hiçbir şey elle yüklenmez. Her sürüm, commit'i adlandırır ve tam derlemeye bağlantı verir.
+- **İmzalı onaylar:** GitHub, hangi derlemenin her dosyayı oluşturduğunun kaydını imzalar. [GitHub CLI](https://cli.github.com) ile:
 
   ```
   gh attestation verify aGoldenEditor.exe -R SirGoldenTaco/agoldeneditor-public
   gh attestation verify aGoldenEditor.AppImage -R SirGoldenTaco/agoldeneditor-public
   ```
 
-- **SHA-256 ve VirusTotal:** Her sürüm, her dosyanın SHA-256 değerini listeler ve VirusTotal taramasını (yaklaşık 70 antivirüs motoru) içeren bağlantıları sağlar.
-- **Günlük sunucusu yok:** Uygulama, günlük veya rapor göndermek için bir adrese sahip değildir.
-- **Kendiniz oluşturun:** Depoyu çatallayın ve *Uygulamaları oluştur* iş akışını çalıştırın veya bilgisayarınızda (Node.js 22):
+- **SHA-256 and VirusTotal:** her sürüm, her dosyanın SHA-256 değerini listeler ve VirusTotal taramasına (yaklaşık 70 antivirüs motoru) bağlantı verir.
+- **No log server:** uygulamanın log veya rapor göndermek için bir adresi yoktur. Kendi hata listesi bu bilgisayarda kalır (Ayarlar → Logs).
+- **Build it yourself:** repoyu fork'la ve *Build apps* iş akışını çalıştır veya kendi bilgisayarında (Node.js 22):
 
   ```
   cd desktop
@@ -129,27 +148,29 @@ Her soru ve mesaj, uygulamanın kendi görünümünde kendi açılır penceresid
 
 ## Kaldırma
 
-> ⚠️ **Uygulamayı Sıfırla** ve **Kaldır** geri alınamaz: ayarlarınızı, son projeler listesini, proje taslağınızı ve Claude API anahtarınızı silerler (proje dosyalarınız kaydettiğiniz yerde kalır). **Kaydettiğiniz dosyalar kalır** aşağıda kutuyu işaretlemediğiniz sürece.
+> ⚠️ **Uygulamayı sıfırla** ve **Kaldır** işlemleri geri alınamaz: ayarlarını, son projeler listesini, proje taslağını, dışa aktarma ön ayarlarını, hata listesini ve yapay zeka anahtarlarını siler (proje dosyalarınız kaydettiğiniz yerde kalır, `Backups` içindeki yedekler de kalır). **Kaydettiğiniz dosyalar** aşağıdaki kutuyu işaretlememeniz durumunda kalır.
 
-**Uygulamadan:** Ayarlar → **Tehlike Bölgesi** (koyu kırmızı, açılana kadar katlanmış). Bir düğmeye 3 kez basın, ardından uygulama bir kez daha sorar ve nelerin gideceğini, nelerin kalacağını tam olarak gösterir; Evet demediğiniz sürece hiçbir şey olmaz.
+**Uygulamadan:** Ayarlar → **Tehlike bölgesi** (koyu kırmızı, açana kadar katlanmış durumda). Bir düğmeye 3 kez basın, ardından uygulama
+bir kez daha sorar ve tam olarak neyin gideceğini neyin kalacağını gösterir; Evet demeniz durumunda hiçbir şey gerçekleşmez.
 
-- **Uygulamayı Sıfırla** `Settings` klasörünü boşaltır ve yeniden açar.
-- **Kaldır** `Settings` ve `bin` klasörlerini, kısayollarınızı ve Windows ile birlikte başlatmayı (Linux: oturum açmada) kaldırır, ardından size
-  .exe dosyasının nerede olduğunu söyler (o da yalnızca uygulamanın klasörünün içinde oturuyorsa silinir; aksi takdirde kendiniz silin).
-  **Dışa aktarımlar ve seslendirmeler kalır**, **Ayrıca kayıtlı dosyalarımı sil (N dosya, X MB)** kutusunu işaretlemediğiniz sürece (başlangıçta işaretli değil). Kendi seçtiğiniz bir klasör her zaman kalır. Uygulamanın klasörü yalnızca içinde hiçbir şey kalmadığında gider.
+- **Uygulamayı sıfırla**, `Settings` klasörünü boşaltır ve yeniden açar.
+- **Kaldır**, `Settings` ve `bin` klasörlerini, kısayollarını ve Windows ile başlatma özelliğini (Linux: oturum açma ile) kaldırır, ardından
+  .exe dosyasının nerede olduğunu söyler (yalnızca uygulama klasörünün içindeyse silinir; aksi halde kendiniz silin).
+  **Dışa aktarımlar ve seslendirme dosyaları kalır**, **Kaydettiğim dosyaları da sil (N dosya, X MB)** kutusunu işaretlememeniz durumunda (başlangıçta işaretli değildir). `Backups` içindeki yedekler de kalır (açılır pencere bunları listeler; silmek isterseniz kendiniz silin). Kendi seçtiğiniz bir klasör her zaman kalır. Uygulama klasörü yalnızca içinde hiçbir şey kalmadıysa gider.
 
-**Elle:**
+**Manuel olarak:**
 
-**Windows:** Kapatın (tepsiden de) ve `aGoldenEditor.exe` dosyasını nereye koyduysanız silin, ardından `C:\Users\<you>\aGolden\aGoldenEditor`
-(içindeki `Files` klasörü kaydettiklerinizi tutar: isterseniz saklayın). *Windows ile birlikte başlatmayı* etkinleştirdiyseniz, önce kapatın. *Alın* ile elde ettiğiniz araçlar `%LOCALAPPDATA%\aGolden tools` içinde bulunur (diğer aGolden uygulamaları da bunları kullanır: hiçbirinin ihtiyacı yoksa yalnızca o zaman silin).
+**Windows:** Kapatın (görev çubuğundan da) ve `aGoldenEditor.exe` dosyasını nereye koyduysanız oradan silin, ardından `C:\Users\<you>\aGolden\aGoldenEditor`
+( `Files` klasörü kaydettiğiniz dosyaları, `Backups` ise yedek kopyalarını içerir: isterseniz saklayın). *Windows ile başlat* özelliğini açtıysanız, önce kapatın. *Al* ile edindiğiniz araçlar `%LOCALAPPDATA%\aGolden tools` konumundadır (diğer aGolden uygulamaları da bunları kullanır: yalnızca hiçbirinin bunlara ihtiyacı yoksa silin).
 
-**Linux:** Kapatın (tepsiden de) ve `aGoldenEditor.AppImage` dosyasını silin, ardından `~/aGolden/aGoldenEditor`. *Oturum açtığımda başlatmayı* etkinleştirdiyseniz,
-önce kapatın (veya `~/.config/autostart` içindeki dosyasını silin). Sistem anahtar zincirinizde saklanan bir anahtar, masaüstünüzün anahtar zinciri uygulamasıyla silene kadar orada kalır. Araçlar `~/.local/share/aGolden tools` içinde bulunur.
+**Linux:** Kapatın (görev çubuğundan da) ve `aGoldenEditor.AppImage` dosyasını silin, ardından `~/aGolden/aGoldenEditor`. *Oturum açtığımda başlat* özelliğini açtıysanız,
+önce kapatın (veya `~/.config/autostart` içindeki dosyasını silin). Sistem anahtar halkanızda saklanan bir anahtar, masaüstünüzün anahtar halka uygulamasıyla
+kaldırana kadar orada kalır. Araçlar `~/.local/share/aGolden tools` konumundadır.
 
-## Ne değişti
+## Neler değişti
 
-[CHANGELOG.md](CHANGELOG.md) bölümüne bakın.
+[CHANGELOG.md](CHANGELOG.md)'ye bakın.
 
 ## Lisans
 
-MIT, [LICENSE](LICENSE) bölümüne bakın. Kullandığı ücretsiz araçların kendi lisansları vardır (yukarıya bakın). Garantisi olmaksızın, olduğu gibi sağlanan bir hobi projesi.
+MIT, bkz. [LICENSE](LICENSE). Kullandığı ücretsiz araçların kendi lisansları vardır (bkz. yukarıda). Bir hobi projesidir, olduğu gibi sunulur, garanti verilmemektedir.

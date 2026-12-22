@@ -1,5 +1,7 @@
 /* aGoldenEditor: the editing screen. The frame (top row, tabs, Settings) is the same as the other aGolden apps. */
 html,body{height:100%}
+/* the wide/narrow switch looks at the page's own width, so 150%/200% text (Settings → Display) counts as a narrower window */
+html{container-type:inline-size}
 body{max-width:none;padding:8px 10px 10px;display:flex;flex-direction:column;overflow:hidden}
 h1{margin:2px 2px 8px}
 .tabs{margin:0 0 8px;flex:none}
@@ -85,7 +87,7 @@ body.resizing *{cursor:inherit!important}
 .tools .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .tools button.on{border-color:var(--gold);color:var(--gold);background:rgba(227,179,65,.12)}
 .tlwrap{flex:1;min-height:0;display:flex;overflow:hidden}
-.heads{flex:none;width:168px;border-right:1px solid var(--line);padding-top:26px;overflow:hidden}
+.heads{flex:none;width:184px;border-right:1px solid var(--line);padding-top:26px;overflow:hidden}
 .hd{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:4px;padding:0 6px;font-size:12.5px;font-weight:700;color:var(--dim)}
 .hd.a{height:40px}
 .hd span{flex:1}
@@ -104,7 +106,7 @@ body.resizing *{cursor:inherit!important}
 .clip .thumb{position:absolute;left:0;top:0;bottom:0;width:86px;background:center/cover no-repeat;opacity:.55;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 60%,transparent);mask-image:linear-gradient(to right,#000 60%,transparent)}
 .clip.still{background:#6a5a3d}
 #bVoice.rec{background:#b3261e;color:#fff;border-color:#b3261e}
-#view.grab{cursor:move}
+
 .recentw{position:relative}.recentw .recentx{position:absolute;top:50%;right:6px;transform:translateY(-50%);padding:1px 7px;margin:0}.recentw .recent{padding-right:34px}
 .recent{display:block;width:100%;text-align:left;margin-bottom:5px;padding:6px 9px;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-weight:600;font-size:13px}
 .recent small{display:block;font-weight:400;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -142,10 +144,51 @@ body.razor .clip{cursor:crosshair}
 .job button{padding:4px 10px;font-size:12.5px;border-radius:7px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;margin-top:8px}
 .keys kbd{background:#12141a;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:inherit;font-size:12.5px;color:var(--gold);white-space:nowrap}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(20,22,26,.96);border:1px solid var(--gold);color:var(--text);padding:9px 16px;border-radius:10px;z-index:50;max-width:90vw;font-size:14px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(20,22,26,.96);border:1px solid var(--gold);color:var(--text);padding:9px 16px;border-radius:10px;z-index:50;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;font-size:14px}
+
+/* a computer's window (the owner's pick G): the video edge to edge with its buttons over it, the media as one film strip
+   under it, then the timeline. The clip's settings open over the video from a button on it. */
+#aiBar.inrow{flex:1 1 260px;min-width:160px;flex-wrap:nowrap;margin:0 6px}#aiBar.inrow[hidden]{display:none}#edBar:has(#aiBar.inrow:not([hidden])) .grow{display:none}
+#binQ{flex:0 1 180px;min-width:90px;width:auto;padding:4px 8px;border-radius:7px;font-size:13px;margin-left:8px}
+#inspBtn,#inspX{display:none}
+@container (min-width:861px){
+  .top{display:flex;flex-direction:column;gap:8px;position:relative}
+  #tl{flex-basis:var(--tlh,31%)}
+  .top>.split.v{display:none}
+  #mon{order:0;flex:1 1 0;min-height:0;position:relative}
+  #mon .screen{padding:0}
+  .transport{position:absolute;left:0;right:0;bottom:0;border-top:0;background:linear-gradient(transparent,rgba(0,0,0,.78));padding:14px 8px 8px;transition:opacity .25s;z-index:3}
+  body.ed-playing #mon:not(:hover) .transport{opacity:0}
+  #inspBtn{display:inline-block;position:absolute;right:8px;top:8px;z-index:4;background:rgba(12,14,18,.82)}
+  #inspX{display:inline-block}
+  body.insp-open #inspBtn{display:none}
+  #insp{display:none;position:absolute;right:8px;top:8px;bottom:8px;width:min(var(--inspw,330px),46%);z-index:6;box-shadow:0 10px 40px rgba(0,0,0,.6);border:1px solid var(--gold)}
+  body.insp-open #insp{display:flex}
+  #bin{order:1;flex:none;flex-direction:row;height:84px;min-height:0}
+  #bin .ph{flex:0 1 auto;max-width:46%;flex-wrap:wrap;border-bottom:0;border-right:1px solid var(--line);align-content:center;gap:4px 6px;padding:4px 8px}
+  #bin .ph .grow{display:none}
+  #binList{flex:1 1 0;min-width:0;display:flex;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px;align-items:stretch}
+  #binList .empty{align-self:center;padding:0 10px}
+  #binList .mi{flex:0 0 128px;position:relative;padding:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  #binList .mi:hover{border-color:var(--gold)}
+  #binList .mi .th{position:absolute;inset:0;width:auto;height:auto;border-radius:0}
+  #binList .mi .nm{position:absolute;left:0;right:0;bottom:0;padding:10px 26px 2px 5px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+  #binList .mi .t{font-size:11.5px}#binList .mi .s{display:none}
+  #binList .mi button{position:absolute;right:3px;bottom:3px;padding:0 6px;font-size:14px;line-height:18px;background:rgba(12,14,18,.85)}
+  /* Export (the owner's pick C): presets, the settings with a frame of the video and the estimate, the queue */
+  .expgrid{grid-template-columns:minmax(190px,280px) minmax(300px,1fr) minmax(280px,1fr)}
+}
+#expPre{display:flex;flex-direction:column;gap:6px}
+#expPre button{display:block;width:100%;text-align:left;margin:0;padding:8px 10px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px}
+#expPre button.on{border-color:var(--gold)}#expPre button small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+#expPre .mine{display:flex;gap:4px}#expPre .mine button:first-child{flex:1}#expPre .mine button:last-child{width:auto;flex:none}
+#expSetWrap{display:flex;flex-direction:column;gap:8px}
+#expFrame{flex:0 1 auto;display:flex;justify-content:center;background:#000;border-radius:8px;overflow:hidden}#expFrame canvas{max-width:100%;max-height:30vh;height:auto;display:block}
+#expEst{font-size:13.5px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card2)}#expEst b{color:var(--gold)}#expEst:empty{display:none}
+@container (max-width:860px){#expPreP{order:-1}#expFrame{display:none}}
 
 /* small windows and phones: the three top panels stack, the monitor first */
-@media (max-width:860px){
+@container (max-width:860px){
   body{overflow:auto;height:auto;min-height:100%}
   #edit,#exp{flex:none}
   .top{grid-template-columns:1fr;flex:none;gap:8px}
@@ -157,3 +200,17 @@ body.razor .clip{cursor:crosshair}
   .expgrid .panel{max-height:none}
   .pname{max-width:60vw}
 }
+
+/* phone + tablet round (owner 12-19, mock-up pick B), Android only. On a phone (html.eP) the monitor keeps a 16:9 picture
+   under its own buttons (at big text the buttons took its height and left a sliver), the timeline box grows with its tool
+   buttons and keeps its rows 220 high under them (the buttons filled the whole box and the rows couldn't be seen), and the
+   preview volume wraps. A small phone at big text (html.eN) has narrower row heads whose buttons wrap (they
+   took the whole width, leaving no timeline), taller rows to match, smaller media pictures, the ✨ box on its own row,
+   and the keyboard keys over what they do. A tablet standing up
+   (html.eT) shows the media and the clip settings side by side under a bigger monitor. */
+html.eP #mon{height:auto;max-height:none;min-height:0}html.eP #mon .screen{flex:none;aspect-ratio:16/9}
+html.eP #tl{height:auto}html.eP #tl .tlwrap{flex:none;height:220px}
+html.eP .pvol{flex-wrap:wrap;margin-left:0;max-width:100%}html.eP .pvol input{flex:1 1 80px;width:auto;min-width:0}
+html.eN .hd{height:80px;flex-wrap:wrap;align-content:center;row-gap:2px}html.eN .lane{height:80px}
+html.eN .mi .th{width:44px;height:28px}html.eN #aiBar{flex-wrap:wrap}html.eN #aiWant{flex:1 1 100%!important}html.eN .heads{width:84px}html.eN .keys{grid-template-columns:minmax(0,1fr)}html.eN .keys>span{overflow-wrap:anywhere;margin-bottom:4px}
+@container (max-width:860px){html.eT .top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}html.eT #mon{grid-column:1/-1;height:auto;max-height:none}html.eT #mon .screen{flex:none;aspect-ratio:16/9;max-height:46vh}html.eT #bin,html.eT #insp{max-height:320px}}

@@ -44,6 +44,10 @@ async function findEncoders() {
   const have = {}, r = await run(["-hide_banner", "-encoders"], { ms: 15000 });
   if (r.code !== 0) { log("ffmpeg didn't start: " + (r.err || "").slice(0, 200)); return (encoders = { have: {}, ok: false, error: "The video engine (ffmpeg) didn't start." }); }
   for (const m of r.out.matchAll(/^\s*[VAS][.\w]{5}\s+(\S+)/gm)) have[m[1]] = true;
+  // which way a long filter graph is read from a file (shorten below): "-/filter_complex <file>" from ffmpeg 7 on (and
+  // the newest builds, "N-…"), "-filter_complex_script <file>" before that
+  const vr = await run(["-hide_banner", "-version"], { ms: 15000 }), vm = /ffmpeg version (N-|n?(\d+)\.)/.exec(vr.out || "");
+  const fileOpt = vm && (vm[1] === "N-" || +vm[2] >= 7) ? "-/filter_complex" : "-filter_complex_script";
   const hw = ["h264_nvenc", "hevc_nvenc", "av1_nvenc", "h264_amf", "hevc_amf", "av1_amf", "h264_qsv", "hevc_qsv", "av1_qsv"].filter((n) => have[n]);
   await Promise.all(hw.map(async (n) => {
     const t = await run(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:r=30:d=0.2", "-c:v", n, "-f", "null", "-"], { ms: 20000 });
@@ -51,7 +55,7 @@ async function findEncoders() {
   }));
   const gpu = hw.filter((n) => have[n]);
   log("encoders: " + (gpu.length ? gpu.join(", ") : "no graphics-card encoder") + (have.libx264 ? ", x264" : "") + (have.libx265 ? ", x265" : "") + (have.libsvtav1 ? ", svt-av1" : ""));
-  return (encoders = { have, ok: true, gpu, ff: now });
+  return (encoders = { have, ok: true, gpu, ff: now, fileOpt });
 }
 
 /* ---- media ---- */
@@ -136,6 +140,20 @@ const jpub = (j) => ({ id: j.id, name: j.name, kind: j.kind, status: j.status, p
 const qstate = () => ({ jobs: jobs.map(jpub), running: !!running, folder: outFolder(), log: notes.splice(0) });
 const push = () => tell("ed-queue", qstate());
 
+/* (12-17) Windows refuses a command line over 32,767 characters, and a very long timeline's filter graph alone can pass
+   that: when the command would be long, the graph is written to a file in the job's temp folder and ffmpeg reads it there */
+const cmdLen = (args) => ffmpegPath().length + 3 + args.reduce((n, a) => n + String(a).length + 3, 0);
+function shorten(built, dir, fileOpt) {
+  if (cmdLen(built.args) <= 24000) return built;
+  const i = built.args.indexOf("-filter_complex");
+  if (i >= 0) {
+    const f = path.join(dir, "graph.txt"); fs.writeFileSync(f, built.args[i + 1]);
+    const args = built.args.slice(); args.splice(i, 2, fileOpt || "-filter_complex_script", f);
+    log("export: the filter graph (" + built.args[i + 1].length + " characters) is read from a file"); built = Object.assign({}, built, { args });
+  }
+  if (cmdLen(built.args) > 32000) throw new Error("This timeline has too many clips for one export on this computer. Export it in parts (set In and Out), then join the parts.");
+  return built;
+}
 function tmpDir(j) { const d = path.join(os.tmpdir(), NAME + "-job-" + j.id); fs.mkdirSync(d, { recursive: true }); return d; }
 async function startNext() {
   if (running) return;
@@ -155,7 +173,7 @@ async function startNext() {
         if (c.png) { const f = path.join(tdir, "t" + (n++) + ".png"); fs.writeFileSync(f, Buffer.from(String(c.png).split(",")[1] || "", "base64")); c.path = f; c.kind = "image"; delete c.png; }
         else { const m = media.get(c.media); if (!m) throw new Error("A file used in the timeline is missing: " + (c.name || "?")); c.path = m.path; c.hasAudio = m.kind !== "image" && m.info.hasAudio; }
       }
-      build = (st) => R.timelineArgs(proj, st, e.have, j.out);
+      build = (st) => shorten(R.timelineArgs(proj, st, e.have, j.out), tdir, e.fileOpt);
     } else {
       const m = media.get(j.media); if (!m) throw new Error("The file is missing.");
       build = (st) => R.fileArgs(m.path, { dur: m.info.dur, w: m.info.w, h: m.info.h, fps: m.info.fps, hasVideo: m.kind === "video" || m.kind === "image", hasAudio: m.info.hasAudio }, st, e.have, j.out);

@@ -1,8 +1,9 @@
 /* Shared file: kept the same in each app that uses it (one source, copied out to each). Where a tool (ffmpeg, gifski, pandoc, Ghostscript…) is on
  * this computer. It looks, in this order:
- *   1. the tools folder every aGolden app shares (what "Get it" put there, in any of them):
+ *   1. the file you chose for it (Settings → Tools → Choose a file…; kept in this app's own settings only). First since
+ *      12-17: a choice behind a "Get it" copy changed nothing.
+ *   2. the tools folder every aGolden app shares (what "Get it" put there, in any of them):
  *      Windows %LOCALAPPDATA%\aGolden tools, Linux ~/.local/share/aGolden tools ("aGolden Test tools" for test copies)
- *   2. the file you chose for it (Settings → Tools → Choose a file…; kept in this app's own settings only)
  *   3. the tool's usual install places (newest version first), then the folders of winget, Chocolatey and Scoop
  *   4. PATH
  * It never looks in another aGolden app's folders.
@@ -71,8 +72,8 @@ module.exports = function toolfind(app) {
     const looked = [];
     const tryDir = (dir) => { looked.push(dir); for (const x of exes) { const p = path.join(dir, x); if (isFile(p)) return p; } return ""; };
     let p;
-    if (spec.own) { p = tryDir(path.join(dir(), spec.own)); if (p) return how("own", p); }
     const c = load()[key]; if (c && isFile(c)) return how("chosen", c);
+    if (spec.own) { p = tryDir(path.join(dir(), spec.own)); if (p) return how("own", p); }
     if (spec.own) {
       p = isFile(path.join(app.getPath("userData"), "tools", spec.own, exes[0] || "")) ? path.join(app.getPath("userData"), "tools", spec.own, exes[0]) : "";      // got before the folder was shared
       if (p) return how("own", p);

@@ -5,6 +5,9 @@
  * export.js turns the same data into an export (ffmpeg on Windows, a live recording on a phone).
  */
 const WIN = !!window.ed, DROID = !!window.AndroidNative;
+// phone + tablet round (owner 12-19, pick B): the phone's width classes; text size zooms the page, and a page wider than the screen widens innerWidth, so the screen's width counts too
+function eFit() { if (!DROID) return; const z = parseFloat(document.documentElement.style.zoom) || 1, w = Math.min(innerWidth, screen.width || innerWidth) / z, c = document.documentElement.classList; c.toggle("eP", w < 700); c.toggle("eN", w < 360); c.toggle("eT", w >= 700); }
+eFit(); addEventListener("resize", eFit); setTimeout(eFit, 500); new MutationObserver(eFit).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
 if (WIN) $("winCard").hidden = false;      // Settings → Window: the tray and start switches (Windows and Linux)
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -69,8 +72,16 @@ function fixLinks() {
 const adjPrev = (c, tr) => tr.clips.find((o) => o !== c && Math.abs(o.start + o.dur - c.start) < 0.5 / (P.fps || 30));
 const adjNext = (c, tr) => tr.clips.find((o) => o !== c && Math.abs(c.start + c.dur - o.start) < 0.5 / (P.fps || 30));
 const handleOf = (c) => (c.kind === "video" || c.kind === "audio" ? Math.max(0, (srcDur(c) - c.in) / (c.speed || 1) - c.dur) : Infinity);      // seconds of the file left after the clip's end
-function extOf(c, tr) { const n = adjNext(c, tr); return n && n.xin > 0.01 ? Math.min(n.xin, n.dur, handleOf(c)) : 0; }
-function xinOf(c, tr) { const p = c.xin > 0.01 ? adjPrev(c, tr) : null; return p ? Math.min(c.xin, c.dur, handleOf(p)) : 0; }
+/* The transition into a clip (c.xt): "dissolve" (the default: it fades in over the clip before, which keeps playing under
+   it), "slideR" / "slideL" (it slides in from the right or the left over the clip before), or "black" (the clip before
+   fades to black in the last half of the time, this one comes up from black in the first half; nothing overlaps). */
+const xtOf = (c) => (c.xt === "black" || c.xt === "slideR" || c.xt === "slideL" ? c.xt : "dissolve");
+function extOf(c, tr) { const n = adjNext(c, tr); return n && n.xin > 0.01 && xtOf(n) !== "black" ? Math.min(n.xin, n.dur, handleOf(c)) : 0; }
+function xinOf(c, tr) { const p = c.xin > 0.01 ? adjPrev(c, tr) : null; return p ? (xtOf(c) === "black" ? Math.min(c.xin, c.dur) : Math.min(c.xin, c.dur, handleOf(p))) : 0; }
+/** Seconds at this clip's end that fade to black, because the clip after it comes in through black */
+function boOf(c, tr) { const n = adjNext(c, tr); return n && n.xin > 0.01 && xtOf(n) === "black" ? Math.min(n.xin / 2, c.dur) : 0; }
+/** How far a clip sliding in still is from its place, in frame widths (0 once it has arrived) */
+function slideAt(c, t, tr) { const k = xtOf(c); if (k !== "slideR" && k !== "slideL") return 0; const x = xinOf(c, tr); if (x <= 0) return 0; const p = clamp((t - c.start) / x, 0, 1); return (k === "slideR" ? 1 : -1) * (1 - p * p * (3 - 2 * p)); }
 const frame = () => 1 / (P.fps || 30);
 const snapF = (t) => Math.round(t * P.fps) / P.fps;
 
@@ -155,7 +166,9 @@ function relink() {
 function drawBin() {
   const box = $("binList"); box.textContent = "";
   if (!MEDIA.size) { box.appendChild(el("div", "empty", "Add videos, pictures and sound" + (DROID ? "." : ", or drop them here."))); return; }
+  const bq = ($("binQ").value || "").trim().toLowerCase(); let shown = 0;
   for (const m of MEDIA.values()) {
+    if (bq && !String(m.name).toLowerCase().includes(bq)) continue; shown++;
     const r = el("div", "mi" + (m.cant ? " missing" : "")), th = el("div", "th", m.thumb ? "" : m.kind === "audio" ? "SOUND" : m.kind === "image" ? "PIC" : "VIDEO"), nm = el("div", "nm");
     if (m.thumb) th.style.backgroundImage = 'url("' + m.thumb + '")';
     nm.appendChild(el("div", "t", m.name));
@@ -167,7 +180,18 @@ function drawBin() {
     r.ondblclick = () => addClipFromMedia(m, T, null);
     r.appendChild(th); r.appendChild(nm); r.appendChild(add); box.appendChild(r);
   }
+  if (!shown) box.appendChild(el("div", "empty", "Nothing in Media matches."));
 }
+$("binQ").oninput = drawBin;
+$("binList").addEventListener("wheel", (e) => { const b = $("binList"); if (!e.deltaY || b.scrollWidth <= b.clientWidth) return; b.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+/* the clip's (or the project's) settings: a box that opens over the video from the button on it, on a computer */
+function inspOpen(on) { document.body.classList.toggle("insp-open", !!on); store.set("ed-insp", !!on); }
+$("inspBtn").onclick = () => inspOpen(true); $("inspX").onclick = () => inspOpen(false);
+if (store.get("ed-insp", false)) inspOpen(true);
+/* on a computer the ✨ bar sits in the same row as New / Open / Save, so the video gets that row's height */
+function placeAi() { const wide = innerWidth / (parseFloat(document.documentElement.style.zoom) || 1) > 860, bar = $("aiBar"), row = $("edBar"), inRow = bar.parentNode === row; if (wide && !inRow) { row.insertBefore(bar, $("bUndo")); bar.classList.add("inrow"); } else if (!wide && inRow) { row.after(bar); bar.classList.remove("inrow"); } }
+addEventListener("resize", placeAi);
+try { new MutationObserver(() => { $("inspBtn").textContent = $("inspTitle").textContent + " ▸"; }).observe($("inspTitle"), { childList: true, characterData: true, subtree: true }); } catch (e) {}
 let dragMedia = null;
 
 /* ---- clips ---- */
@@ -248,23 +272,58 @@ function freezeFrame() {
   toast("Freeze frame added (2 seconds: drag its edge to change)");
 }
 /** Cuts the quiet stretches out of a clip (and of the clip linked to it) and closes the gaps: handy for talking and gameplay. */
-function removeSilences(c) {
-  const m = MEDIA.get(c.media); if (!m || (c.kind !== "audio" && c.kind !== "video")) return;
-  if (!m.peaks) { loadPeaks(m); toast("Reading the sound… press Remove silences again in a moment"); return; }
-  if (!m.peaks.length) { toast("The sound of this file couldn't be read"); return; }
+/** The stretches of a clip's file worth keeping: "quiet" is how loud counts as silence (a share of the clip's loudest
+    moment), "least" how long a silence has to last to be cut (seconds), "pad" what is kept around each sound. */
+function silenceSegs(c, m, o) {
   const R = 25, pk = m.peaks, a0 = c.in, a1 = Math.min(c.in + c.dur * c.speed, pk.length / R), i0 = Math.floor(a0 * R), i1 = Math.ceil(a1 * R);
   let top = 0; for (let i = i0; i < i1; i++) if (pk[i] > top) top = pk[i];
-  const thr = Math.max(4, top * 0.06), minQuiet = 0.5 * R, pad = 0.12, keep = []; let s0 = -1, quiet = 0;
-  // loud stretches, with the quiet ones between them only counted once they last half a second
+  const thr = Math.max(2, top * o.quiet), minQuiet = Math.max(1, o.least * R), pad = o.pad, keep = []; let s0 = -1, quiet = 0;
+  // loud stretches, with the quiet ones between them only counted once they last long enough
   for (let i = i0; i <= i1; i++) {
     const loud = i < i1 && pk[i] >= thr;
     if (loud) { if (s0 < 0) s0 = i; quiet = 0; }
     else if (s0 >= 0 && (++quiet >= minQuiet || i === i1)) { keep.push([Math.max(a0, s0 / R - pad), Math.min(a1, (i - quiet + 1) / R + pad)]); s0 = -1; quiet = 0; }
   }
   const segs = []; for (const k of keep) { const l = segs[segs.length - 1]; if (l && k[0] <= l[1] + 0.02) l[1] = Math.max(l[1], k[1]); else if (k[1] - k[0] > 0.08) segs.push(k.slice()); }
-  const kept = segs.reduce((t, k) => t + (k[1] - k[0]), 0), cut = (a1 - a0) - kept;
-  if (!segs.length) { toast("That clip is silent all the way through"); return; }
-  if (cut < 0.3) { toast("No silence longer than half a second in that clip"); return; }
+  const kept = segs.reduce((t, k) => t + (k[1] - k[0]), 0);
+  return { segs, a0, a1, cut: (a1 - a0) - kept, thr };
+}
+/* Remove silences: a box first shows what would be cut (the clip's sound with the quiet parts shaded, how many and how
+   long), with three settings to try; nothing changes until Remove them is pressed. */
+function removeSilences(c) {
+  const m = MEDIA.get(c.media); if (!m || (c.kind !== "audio" && c.kind !== "video")) return;
+  if (!m.peaks) { loadPeaks(m); toast("Reading the sound… press Remove silences again in a moment"); return; }
+  if (!m.peaks.length) { toast("The sound of this file couldn't be read"); return; }
+  const O = Object.assign({ quiet: 0.06, least: 0.5, pad: 0.12 }, store.get("ed-sil", {}));
+  const d = el("dialog"); d.style.cssText = "background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(720px,94%)";
+  d.appendChild(el("b", "", "Remove silences: " + c.name));
+  const cv = el("canvas"); cv.width = 680; cv.height = 90; cv.style.cssText = "width:100%;height:90px;display:block;margin:10px 0 6px;background:#0c0d10;border-radius:8px"; d.appendChild(cv);
+  const sum = el("div"); sum.style.cssText = "font-size:13.5px;margin-bottom:10px;min-height:20px"; d.appendChild(sum);
+  let res = null;
+  const draw = () => {
+    res = silenceSegs(c, m, O); const x = cv.getContext("2d"), W = cv.width, H = cv.height, span = Math.max(0.01, res.a1 - res.a0); x.clearRect(0, 0, W, H);
+    x.fillStyle = "rgba(240,90,80,.28)"; x.fillRect(0, 0, W, H);                                   // everything is "cut"…
+    x.fillStyle = "#0c0d10"; for (const k of res.segs) x.fillRect((k[0] - res.a0) / span * W, 0, Math.max(1, (k[1] - k[0]) / span * W), H);      // …except what is kept
+    x.fillStyle = "rgba(255,255,255,.7)"; for (let i = 0; i < W; i++) { const j = Math.floor((res.a0 + (i / W) * span) * 25), v = (m.peaks[j] || 0) / 255, bh = Math.max(1, v * H); x.fillRect(i, (H - bh) / 2, 1, bh); }
+    x.fillStyle = "#e3b341"; const ty = res.thr / 255 * H / 2; x.fillRect(0, H / 2 - ty, W, 1); x.fillRect(0, H / 2 + ty, W, 1);
+    const n = res.segs.length ? res.segs.length - 1 + (res.segs[0][0] > res.a0 + 0.2 ? 1 : 0) + (res.segs[res.segs.length - 1][1] < res.a1 - 0.2 ? 1 : 0) : 0;
+    sum.textContent = !res.segs.length ? "With these settings the whole clip counts as silence." : res.cut < 0.3 ? "No silence to cut with these settings." : n + " quiet part" + (n === 1 ? "" : "s") + " (in red) would go: " + (res.cut / c.speed).toFixed(1) + " s shorter, " + Math.round(100 * res.cut / span) + "% of the clip.";
+    go.disabled = !res.segs.length || res.cut < 0.3;
+  };
+  const row = (label, min, max, step, key, show) => { const r = el("div", "fld"); r.style.gridTemplateColumns = "190px 1fr 70px"; r.appendChild(el("span", "", label)); const i = el("input"); i.type = "range"; i.min = min; i.max = max; i.step = step; i.value = O[key]; const v = el("span", "", show(O[key])); i.oninput = () => { O[key] = +i.value; v.textContent = show(O[key]); draw(); }; r.appendChild(i); r.appendChild(v); d.appendChild(r); };
+  const go = el("button", "small", "Remove them"); go.type = "button";
+  row("Counts as silence below", 0.01, 0.3, 0.01, "quiet", (v) => Math.round(v * 100) + "% of the loudest");
+  row("Only silences longer than", 0.2, 3, 0.1, "least", (v) => v.toFixed(1) + " s");
+  row("Keep around each sound", 0, 0.5, 0.02, "pad", (v) => v.toFixed(2) + " s");
+  const note = el("div", "", "The gold lines show where silence starts. What comes after the clip on its row moves up; other rows are left alone."); note.style.cssText = "font-size:12.5px;color:var(--dim);margin:4px 0 12px"; d.appendChild(note);
+  const bt = el("div", "ibtns"), no = el("button", "ghost small", "Cancel"); no.type = "button"; bt.appendChild(go); bt.appendChild(no); d.appendChild(bt);
+  no.onclick = () => { d.close(); d.remove(); };
+  go.onclick = () => { store.set("ed-sil", O); d.close(); d.remove(); if (res && res.segs.length && res.cut >= 0.3) cutSilences(c, res); };
+  d.addEventListener("cancel", () => d.remove());
+  document.body.appendChild(d); d.showModal(); draw();
+}
+function cutSilences(c, res) {
+  const segs = res.segs, a0 = res.a0, a1 = res.a1, cut = res.cut;
   const p = partnerOf(c), pal = p && Math.abs(p.start - c.start) < 0.02 && Math.abs(p.dur - c.dur) < 0.02 && Math.abs(p.in - c.in) < 0.02 ? p : null;
   change(() => {
     for (const o of pal ? [c, pal] : [c]) {
@@ -364,12 +423,13 @@ function dropPlayers() { for (const id of [...players.keys()]) dropPlayer(id); }
 /** How much of the clip shows (or sounds) at time t: its fades, and a dissolve with its neighbours. */
 function fadeAt(c, t, tr, sound) {
   const l = t - c.start, r = c.start + c.dur - t, x = tr ? xinOf(c, tr) : 0, e = tr ? extOf(c, tr) : 0; let f = 1;
-  const fi = Math.max(c.fadeIn || 0, x); if (fi > 0.01) f = Math.min(f, clamp(l / fi, 0, 1));
+  const k = xtOf(c), xf = k === "black" ? x / 2 : k === "dissolve" || sound ? x : 0;          // a slide brings the picture in whole; its sound still crosses over
+  const fi = Math.max(c.fadeIn || 0, xf); if (fi > 0.01) f = Math.min(f, clamp(l / fi, 0, 1));
   if (e > 0) { if (sound && r < 0) f = Math.min(f, clamp(1 + r / e, 0, 1)); }          // under the next clip the picture stays whole; the sound fades away
-  else if (c.fadeOut > 0.01) f = Math.min(f, clamp(r / c.fadeOut, 0, 1));
+  else { const fo = Math.max(c.fadeOut || 0, tr ? boOf(c, tr) : 0); if (fo > 0.01) f = Math.min(f, clamp(r / fo, 0, 1)); }
   return f;
 }
-const srcTime = (c, t) => c.in + (t - c.start) * (c.speed || 1);
+const srcTime = (c, t) => (c.rev ? c.in + (c.dur - (t - c.start)) * (c.speed || 1) : c.in + (t - c.start) * (c.speed || 1));          // c.rev: the clip plays backwards
 /** Keeps a player for every clip at or just ahead of the playhead, at the right spot, and lets go of the others. */
 function syncPlayers(force) {
   const keep = new Set();
@@ -380,8 +440,13 @@ function syncPlayers(force) {
     const p = playerFor(c); if (!p) continue; keep.add(c.id);
     if (p.kind === "image") continue;
     const e = p.el, want = clamp(srcTime(c, Math.max(T, c.start)), 0, Math.max(0, (e.duration || 1e9) - 0.02)), silent = c.mute || tr.muted || (tr.type === "video" && tr.hidden);
-    const vol = silent ? 0 : Math.max(0, c.vol) * fadeAt(c, T, tr, true);
+    const vol = silent ? 0 : volAt(c, T) * duckAt(c, T) * fadeAt(c, T, tr, true);
     if (p.gain) { p.gain.gain.value = active ? vol : 0; e.muted = false; e.volume = 1; } else { e.muted = !active || vol <= 0; e.volume = clamp(vol * PVOL, 0, 1); }
+    if (c.rev) {          // backwards: a player can't run in reverse, so the picture is put on the right frame each time (jerky here, smooth in the export); no sound in the preview
+      if (p.gain) p.gain.gain.value = 0; e.muted = true; if (!e.paused) e.pause();
+      if (force || Math.abs(e.currentTime - want) > 0.03) { try { e.currentTime = want; } catch (err) {} }
+      continue;
+    }
     try { e.playbackRate = clamp(c.speed || 1, 0.07, 16); } catch (err) {}
     if (playing && active) {
       if (e.paused) { if (Math.abs(e.currentTime - want) > 0.05) e.currentTime = want; e.play().catch(() => {}); }
@@ -411,6 +476,25 @@ const textCache = new Map();
 function textFor(c, W, H) { const key = [c.text, c.size, c.color, c.bg, c.bold, c.font, c.outline, c.outlineColor, c.solid, W, H].join("|"), had = textCache.get(c.id); if (had && had.key === key) return had.cv; const cv = textLayer(c, W, H); textCache.set(c.id, { key, cv }); return cv; }
 function stillFor(c) { let i = stillImg.get(c.still); if (!i) { const u = STILLS.get(c.still); if (!u) return null; i = new Image(); i.onload = () => drawFrame(); i.src = u; stillImg.set(c.still, i); } return i; }
 /** Size, place and turn of a clip at time t: fixed, or on their way from the start values to the end values ("Movement over time"). */
+/* Lower under other sound (c.duck = how far down, in decibels: 6, 12 or 18): while a clip with sound plays on another row,
+   this clip's volume comes down, and back up after, over a third of a second each way. It goes by where the clips are
+   on the timeline, not by listening to them, so the preview and the export agree exactly. */
+const DUCK_RAMP = 0.35;
+const soundOf = (o) => (o.kind === "audio" || (o.kind === "video" && (MEDIA.get(o.media) || {}).hasAudio)) && !o.mute && (o.vol > 0 || (o.volAnim && o.vol2 > 0));
+function duckSpans(c) {          // when other rows sound while this clip plays: [from, to] on the timeline, merged
+  const mine = trackOf(c), a = c.start, b = c.start + c.dur, out = [];
+  for (const tr of P.tracks) { if (tr === mine || tr.muted || (tr.type === "video" && tr.hidden)) continue; for (const o of tr.clips) if (soundOf(o) && !(o.duck > 0) && o.start < b && o.start + o.dur > a) out.push([Math.max(a, o.start), Math.min(b, o.start + o.dur)]); }
+  out.sort((x, y) => x[0] - y[0]); const m = [];
+  for (const k of out) { const l = m[m.length - 1]; if (l && k[0] <= l[1] + 2 * DUCK_RAMP) l[1] = Math.max(l[1], k[1]); else m.push(k.slice()); }
+  return m.slice(0, 40);
+}
+function duckAt(c, t) {
+  if (!(c.duck > 0)) return 1; let d = 0;
+  for (const [a, b] of duckSpans(c)) d = Math.max(d, clamp(Math.min((t - (a - DUCK_RAMP)) / DUCK_RAMP, ((b + DUCK_RAMP) - t) / DUCK_RAMP), 0, 1));
+  return 1 - (1 - Math.pow(10, -c.duck / 20)) * d;
+}
+/** The clip's volume at a time: steady, or going from its start value to its end value across the clip */
+function volAt(c, t) { const v = Math.max(0, c.vol); if (!c.volAnim || c.vol2 == null) return v; const p = clamp((t - c.start) / Math.max(0.04, c.dur), 0, 1); return Math.max(0, v + (c.vol2 - v) * p); }
 function motionAt(c, t) {
   if (!c.anim) return { scale: c.scale || 1, x: c.x, y: c.y, rot: c.rot };
   let p = clamp((t - c.start) / Math.max(0.04, c.dur), 0, 1); if (c.ease !== "linear") p = p * p * (3 - 2 * p);
@@ -420,6 +504,23 @@ function motionAt(c, t) {
 const cropOf = (c) => { const l = clamp(c.cl || 0, 0, 0.98), t = clamp(c.ct || 0, 0, 0.98); return c.kind === "text" ? { l: 0, r: 0, t: 0, b: 0 } : { l, t, r: clamp(c.cr || 0, 0, 0.98 - l), b: clamp(c.cb || 0, 0, 0.98 - t) }; };
 /** The clip's source size in pixels (of the original file, not of a preview copy) */
 function srcSize(c) { if (c.kind === "still") { const i = stillFor(c); return i && i.naturalWidth ? { w: i.naturalWidth, h: i.naturalHeight } : null; } const m = MEDIA.get(c.media); return m && m.w && m.h ? { w: m.w, h: m.h } : null; }
+/* Green screen (c.keyOn, c.keyColor, c.keyTol): the pixels close to that colour become see-through. The preview works it
+   out on a small copy of the picture (at most 640 wide); the export uses ffmpeg's own filter with the same rule. */
+const keyCv = new Map();
+function chromaCut(c, src, cx, cy, sw, sh) {
+  try {
+    const w = Math.max(2, Math.min(640, Math.round(sw))), h = Math.max(2, Math.round(w * sh / sw)); let cv = keyCv.get(c.id);
+    if (!cv) { cv = document.createElement("canvas"); keyCv.set(c.id, cv); if (keyCv.size > 12) keyCv.delete(keyCv.keys().next().value); }
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const x = cv.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, w, h); x.drawImage(src, cx, cy, sw, sh, 0, 0, w, h);
+    const im = x.getImageData(0, 0, w, h), d = im.data, k = /^#([0-9a-f]{6})$/i.exec(c.keyColor || "") ? parseInt(c.keyColor.slice(1), 16) : 0x00ff00;
+    const kr = k >> 16, kg = (k >> 8) & 255, kb = k & 255, ku = -0.169 * kr - 0.331 * kg + 0.5 * kb, kv = 0.5 * kr - 0.419 * kg - 0.081 * kb, sim = clamp(c.keyTol || 0.12, 0.01, 1), bl = 0.06;
+    for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], du = -0.169 * r - 0.331 * g + 0.5 * b - ku, dv = 0.5 * r - 0.419 * g - 0.081 * b - kv, diff = Math.sqrt((du * du + dv * dv) / 130050); if (diff < sim + bl) d[i + 3] = diff <= sim ? 0 : Math.round(d[i + 3] * (diff - sim) / bl); }
+    x.putImageData(im, 0, 0); return cv;
+  } catch (e) { return null; }
+}
+/** The area to blur (c.az = { x, y, w, h } as shares of the clip's picture, c.azS = how strong), or null */
+const areaOf = (c) => { const a = c.azOn && c.az; if (!a || c.kind === "text") return null; const x = clamp(+a.x || 0, 0, 0.98), y = clamp(+a.y || 0, 0, 0.98), w = clamp(+a.w || 0.3, 0.02, 1 - x), h = clamp(+a.h || 0.3, 0.02, 1 - y); return { x, y, w, h, s: clamp(+c.azS || 24, 2, 80) }; };
 let plainFrame = false, boxes = [];          // boxes: where each clip was drawn, for picking one on the monitor
 function drawFrame() {
   const W = view.width, H = view.height; boxes = [];
@@ -433,7 +534,7 @@ function drawFrame() {
       else if (c.kind === "still") { src = stillFor(c); if (!src || !src.naturalWidth) continue; sw = src.naturalWidth; sh = src.naturalHeight; }
       else { const p = players.get(c.id); if (!p) continue; src = p.el; sw = p.kind === "image" ? src.naturalWidth : src.videoWidth; sh = p.kind === "image" ? src.naturalHeight : src.videoHeight; if (!sw || !sh || (p.kind === "video" && src.readyState < 2)) continue; }
       const k = cropOf(c), cx = k.l * sw, cy = k.t * sh; sw *= 1 - k.l - k.r; sh *= 1 - k.t - k.b;          // the cropped part is what gets fitted into the frame
-      const mo = motionAt(c, T), f = Math.min(W / sw, H / sh) * mo.scale, dw = sw * f, dh = sh * f;
+      const mo = motionAt(c, T), f = Math.min(W / sw, H / sh) * mo.scale, dw = sw * f, dh = sh * f; mo.x += slideAt(c, T, tr);
       ctx.save();
       ctx.globalAlpha = clamp(c.opacity, 0, 1) * fadeAt(c, T, tr, false);
       const fx = c.flipH ? -1 : 1, fy = c.flipV ? -1 : 1;
@@ -445,7 +546,14 @@ function drawFrame() {
       if (c.hue) fl.push("hue-rotate(" + c.hue + "deg)"); if (c.blur > 0.05) fl.push("blur(" + (c.blur * H / 1080).toFixed(2) + "px)");
       ctx.filter = fl.length ? fl.join(" ") : "none";
       ctx.translate(W / 2 + mo.x * W, H / 2 + mo.y * H); if (mo.rot) ctx.rotate(mo.rot * Math.PI / 180); if (fx < 0 || fy < 0) ctx.scale(fx, fy);
-      try { if (c.kind === "text") ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); else ctx.drawImage(src, cx, cy, sw, sh, -dw / 2, -dh / 2, dw, dh); } catch (e) {}
+      let ds = src, dx0 = cx, dy0 = cy, dsw = sw, dsh = sh;
+      if (c.keyOn && c.kind !== "text") { const kc = chromaCut(c, src, cx, cy, sw, sh); if (kc) { ds = kc; dx0 = 0; dy0 = 0; dsw = kc.width; dsh = kc.height; } }
+      try { if (c.kind === "text") ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); else ctx.drawImage(ds, dx0, dy0, dsw, dsh, -dw / 2, -dh / 2, dw, dh); } catch (e) {}
+      { const az = areaOf(c); if (az) {          // the blurred area: the same picture drawn again, blurred, only inside the area (set as seen, so a flipped clip keeps it where you put it)
+          const ax = fx < 0 ? 1 - az.x - az.w : az.x, ay = fy < 0 ? 1 - az.y - az.h : az.y;
+          ctx.save(); ctx.beginPath(); ctx.rect(-dw / 2 + ax * dw, -dh / 2 + ay * dh, az.w * dw, az.h * dh); ctx.clip();
+          ctx.filter = (fl.length ? fl.join(" ") + " " : "") + "blur(" + Math.max(0.5, az.s * dh / 1080).toFixed(2) + "px)";
+          try { ctx.drawImage(ds, dx0, dy0, dsw, dsh, -dw / 2, -dh / 2, dw, dh); } catch (e) {} ctx.restore(); } }
       if (c.id === sel && c.kind !== "text" && !playing && !recording && !plainFrame) { ctx.globalAlpha = 1; ctx.filter = "none"; ctx.setLineDash([W / 120, W / 160]); ctx.lineWidth = Math.max(1, W / 640); ctx.strokeStyle = "#e3b341"; ctx.strokeRect(-dw / 2, -dh / 2, dw, dh); ctx.setLineDash([]); }      // where the selected clip is (not in exports)
       boxes.push({ id: c.id, x: W / 2 + mo.x * W, y: H / 2 + mo.y * H, w: c.kind === "text" ? 0 : dw, h: c.kind === "text" ? 0 : dh });
       ctx.restore();
@@ -465,15 +573,15 @@ function play() {
   const ac = audioCtx(); if (ac && ac.state === "suspended") ac.resume();
   if (ac && [...players.values()].some((p) => p.kind !== "image" && !p.gain)) dropPlayers();      // players made before the first play get their volume node now
   if (T >= total() - frame() / 2) T = 0;
-  playing = true; playFrom = T; playAt = performance.now(); $("tPlay").textContent = "⏸"; syncPlayers(true); requestAnimationFrame(tick);
+  playing = true; document.body.classList.add("ed-playing"); playFrom = T; playAt = performance.now(); $("tPlay").textContent = "⏸"; syncPlayers(true); requestAnimationFrame(tick);
 }
-function pause() { if (!playing) return; playing = false; $("tPlay").textContent = "▶"; T = snapF(T); syncPlayers(true); drawFrame(); }
+function pause() { if (!playing) return; playing = false; document.body.classList.remove("ed-playing"); $("tPlay").textContent = "▶"; T = snapF(T); syncPlayers(true); drawFrame(); }
 function tick() {
   if (!playing) return;
   T = playFrom + (performance.now() - playAt) / 1000;
   const endAt = P.outPt > P.inPt && playFrom < P.outPt - 0.01 ? Math.min(P.outPt, total()) : total();
   if (OPT.loop && !recording && T >= endAt) { T = P.outPt > P.inPt ? P.inPt : 0; playFrom = T; playAt = performance.now(); syncPlayers(true); drawFrame(); requestAnimationFrame(tick); return; }
-  if (T >= total()) { T = total(); playing = false; $("tPlay").textContent = "▶"; syncPlayers(true); drawFrame(); if (window.onPlayEnd) onPlayEnd(); return; }
+  if (T >= total()) { T = total(); playing = false; document.body.classList.remove("ed-playing"); $("tPlay").textContent = "▶"; syncPlayers(true); drawFrame(); if (window.onPlayEnd) onPlayEnd(); return; }
   syncPlayers(false); drawFrame(); followHead();
   requestAnimationFrame(tick);
 }
@@ -532,7 +640,7 @@ function clipEl(c, tr) {
   if (c.fadeIn > 0.01) { const f = el("div", "fi"); f.style.width = xOf(Math.min(c.fadeIn, c.dur)) + "px"; d.appendChild(f); }
   if (c.fadeOut > 0.01) { const f = el("div", "fo"); f.style.width = xOf(Math.min(c.fadeOut, c.dur)) + "px"; d.appendChild(f); }
   if (c.kind === "audio" && OPT.waves && m && xOf(c.dur) > 24) drawWave(d, c, m);
-  const xi = xinOf(c, tr); if (xi > 0) { const xf = el("div", "xf"); xf.style.width = xOf(xi) + "px"; xf.title = "Dissolves in over the clip before it"; d.appendChild(xf); }
+  const xi = xinOf(c, tr); if (xi > 0) { const xf = el("div", "xf"); xf.style.width = xOf(xi) + "px"; xf.title = { dissolve: "Dissolves in over the clip before it", black: "Comes in through black", slideR: "Slides in from the right", slideL: "Slides in from the left" }[xtOf(c)]; d.appendChild(xf); }
   const hl = el("div", "hl"), hr = el("div", "hr"); d.appendChild(hl); d.appendChild(hr);
   d.onpointerdown = (e) => clipDown(e, c, e.target === hl ? "l" : e.target === hr ? "r" : "m", d);
   return d;
@@ -702,19 +810,25 @@ function drawInspector() {
   box.appendChild(el("div", "isec", "Time"));
   field(box, "Starts at", c.start, { step: 0.01, min: 0, unit: "s", set: (v) => change(() => { const tr = trackOf(c); c.start = snapF(freeSpot(tr, c, v, c.dur)); }) });
   field(box, "Length", c.dur, { step: 0.01, min: frame(), unit: "s", set: (v) => change(() => { const tr = trackOf(c), next = tr.clips.filter((o) => o !== c && o.start >= c.start + c.dur - 1e-4).reduce((mn, o) => Math.min(mn, o.start), Infinity); c.dur = snapF(clamp(v, frame(), Math.min(av ? (srcDur(c) - c.in) / c.speed : Infinity, next - c.start))); }) });
+  if (av) { field(box, "Plays", c.rev ? "1" : "0", { options: [["0", "Forwards"], ["1", "Backwards"]], set: (v) => setProp(c, "rev", v === "1") });
+    if (c.rev) box.appendChild(el("div", "inote", (c.dur > 10 ? "Long for a backwards clip (" + c.dur.toFixed(0) + " s): the export holds the whole clip in memory, keep it under about 10 seconds. " : "") + "Backwards is jerky and silent in the preview; the export is smooth and has the sound backwards.")); }
   if (av) field(box, "Speed", c.speed, { slider: true, min: 0.25, max: 4, step: 0.05, hard: 16, set: (v, l) => { if (l) return; change(() => { const tr = trackOf(c), next = tr.clips.filter((o) => o !== c && o.start >= c.start + c.dur - 1e-4).reduce((mn, o) => Math.min(mn, o.start), Infinity), src = c.dur * c.speed; c.speed = clamp(v, 0.1, 16); c.dur = snapF(Math.max(frame(), Math.min(src / c.speed, next - c.start))); }); } });
   field(box, "Fade in", c.fadeIn, { slider: true, min: 0, max: Math.min(5, c.dur), step: 0.05, set: (v, l) => setProp(c, "fadeIn", clamp(v, 0, c.dur), l) });
   { const tr = trackOf(c), pv = tr && adjPrev(c, tr);
     if (pv) {
-      field(box, "Dissolve in", c.xin || 0, { slider: true, min: 0, max: Math.min(3, c.dur), step: 0.05, set: (v, l) => setProp(c, "xin", clamp(v, 0, c.dur), l) });
-      if (c.xin > 0.01 && handleOf(pv) < c.xin - 0.01) box.appendChild(el("div", "inote", handleOf(pv) < 0.05 ? "The clip before ends where its file ends, so there is nothing to dissolve from. Trim its end a little first." : "The clip before has only " + handleOf(pv).toFixed(2) + " s of its file left after its end: the dissolve is that long."));
+      field(box, "Transition", xtOf(c), { options: [["dissolve", "Dissolve"], ["black", "Dip to black"], ["slideR", "Slide in from the right"], ["slideL", "Slide in from the left"]], set: (v) => change(() => { c.xt = v; if (!(c.xin > 0.01)) c.xin = Math.min(0.5, c.dur); }) });
+      field(box, "Its length", c.xin || 0, { slider: true, min: 0, max: Math.min(3, c.dur), step: 0.05, set: (v, l) => setProp(c, "xin", clamp(v, 0, c.dur), l) });
+      if (c.xin > 0.01 && xtOf(c) !== "black" && handleOf(pv) < c.xin - 0.01) box.appendChild(el("div", "inote", handleOf(pv) < 0.05 ? "The clip before ends where its file ends, so there is nothing to dissolve from. Trim its end a little first." : "The clip before has only " + handleOf(pv).toFixed(2) + " s of its file left after its end: the dissolve is that long."));
     } }
   field(box, "Fade out", c.fadeOut, { slider: true, min: 0, max: Math.min(5, c.dur), step: 0.05, set: (v, l) => setProp(c, "fadeOut", clamp(v, 0, c.dur), l) });
   if (av && (c.kind === "audio" || (m && m.hasAudio))) {
     box.appendChild(el("div", "isec", "Sound"));
     field(box, "Volume", c.vol, { slider: true, min: 0, max: 2, step: 0.01, k: 100, hard: 4, set: (v, l) => setProp(c, "vol", Math.max(0, v), l) });
+    field(box, "Volume changes", c.volAnim ? "1" : "0", { options: [["0", "No: stays as set above"], ["1", "Yes: from the volume above to the one below"]], set: (v) => change(() => { c.volAnim = v === "1"; if (c.volAnim && c.vol2 == null) c.vol2 = c.vol; }) });
+    if (c.kind === "audio") field(box, "Under other sound", String(c.duck || 0), { options: [["0", "Stays the same"], ["6", "Lowers a little (6 dB)"], ["12", "Lowers (12 dB)"], ["18", "Lowers a lot (18 dB)"]], set: (v) => setProp(c, "duck", +v) });
+    if (c.volAnim) field(box, "Volume at end", c.vol2 == null ? c.vol : c.vol2, { slider: true, min: 0, max: 2, step: 0.01, k: 100, hard: 4, set: (v, l) => setProp(c, "vol2", Math.max(0, v), l) });
     const lb = el("label", "chk"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!c.mute; cb.onchange = () => setProp(c, "mute", cb.checked); lb.appendChild(cb); lb.appendChild(document.createTextNode("Mute this clip")); box.appendChild(lb);
-    const sb = el("div", "ibtns"), rsl = el("button", "ghost small", "Remove silences"); rsl.title = "Cuts out the quiet stretches (longer than half a second) and closes the gaps"; rsl.onclick = () => removeSilences(c); sb.appendChild(rsl); box.appendChild(sb);
+    const sb = el("div", "ibtns"), rsl = el("button", "ghost small", "Remove silences"); rsl.title = "Finds the quiet stretches and shows what would be cut, before anything changes"; rsl.onclick = () => removeSilences(c); sb.appendChild(rsl); box.appendChild(sb);
   }
   if (vis) {
     box.appendChild(el("div", "isec", "Picture"));
@@ -761,6 +875,23 @@ function drawInspector() {
       field(box, "Saturation", c.sat, { slider: true, min: 0, max: 2, step: 0.01, k: 100, hard: 3, set: (v, l) => setProp(c, "sat", Math.max(0, v), l) });
       field(box, "Hue", c.hue || 0, { slider: true, min: -180, max: 180, step: 1, loose: true, set: (v, l) => setProp(c, "hue", clamp(v, -180, 180), l) });
       field(box, "Blur", c.blur || 0, { slider: true, min: 0, max: 40, step: 0.5, hard: 100, set: (v, l) => setProp(c, "blur", Math.max(0, v), l) });
+      if (c.kind !== "text") {
+        box.appendChild(el("div", "isec", "Blur an area"));
+        field(box, "Area", c.azOn ? "1" : "0", { options: [["0", "None"], ["1", "A rectangle (a face, a name, a number plate)"]], set: (v) => change(() => { c.azOn = v === "1"; if (c.azOn && !c.az) { c.az = { x: 0.35, y: 0.3, w: 0.3, h: 0.3 }; c.azS = 24; } }) });
+        if (c.azOn && c.az) {
+          const A = (k, label, max) => field(box, label, c.az[k], { slider: true, min: k === "w" || k === "h" ? 0.02 : 0, max: max, step: 0.005, k: 100, set: (v, l) => { const n = Object.assign({}, c.az); n[k] = clamp(v, 0, 1); if (n.x + n.w > 1) { if (k === "x") n.w = Math.max(0.02, 1 - n.x); else n.x = Math.max(0, 1 - n.w); } if (n.y + n.h > 1) { if (k === "y") n.h = Math.max(0.02, 1 - n.y); else n.y = Math.max(0, 1 - n.h); } setProp(c, "az", n, l); } });
+          A("x", "From the left", 0.98); A("y", "From the top", 0.98); A("w", "Width", 1); A("h", "Height", 1);
+          field(box, "How strong", c.azS || 24, { slider: true, min: 2, max: 80, step: 1, set: (v, l) => setProp(c, "azS", clamp(v, 2, 80), l) });
+          box.appendChild(el("div", "inote", "In % of the clip's picture. The area stays where it is: it doesn't follow something that moves."));
+        }
+        box.appendChild(el("div", "isec", "Green screen"));
+        field(box, "Remove a colour", c.keyOn ? "1" : "0", { options: [["0", "No"], ["1", "Yes: that colour becomes see-through"]], set: (v) => change(() => { c.keyOn = v === "1"; if (c.keyOn) { if (!c.keyColor) c.keyColor = "#00ff00"; if (!c.keyTol) c.keyTol = 0.12; } }) });
+        if (c.keyOn) {
+          field(box, "The colour", c.keyColor || "#00ff00", { type: "color", set: (v, l) => setProp(c, "keyColor", v, l) });
+          field(box, "How close", c.keyTol || 0.12, { slider: true, min: 0.02, max: 0.5, step: 0.01, k: 100, set: (v, l) => setProp(c, "keyTol", clamp(v, 0.01, 1), l) });
+          box.appendChild(el("div", "inote", "Higher removes more shades of that colour. Put the clip on a row above what should show through."));
+        }
+      }
       const pr = el("div", "ibtns"); [["Black & white", { sat: 0 }], ["Warm", { hue: -12, sat: 1.15 }], ["Cold", { hue: 14, sat: 0.9 }], ["Punchy", { contrast: 1.25, sat: 1.3 }], ["Faded", { contrast: 0.85, sat: 0.75, bright: 1.08 }], ["Normal", { sat: 1, hue: 0, contrast: 1, bright: 1, blur: 0 }]].forEach(([t, v]) => { const b = el("button", "ghost small", t); b.onclick = () => change(() => Object.assign(c, { sat: 1, hue: 0, contrast: 1, bright: 1 }, v)); pr.appendChild(b); });
       box.appendChild(pr);
     }
@@ -1056,6 +1187,7 @@ $("bVoice").onclick = recordVoice; if (DROID || !(navigator.mediaDevices && wind
 
 /* ---- the bars between the panels: drag to resize, double-click to go back to the usual size (kept for next time) ---- */
 const LAY = Object.assign({ bin: 0, insp: 0, tl: 0 }, store.get("ed-layout", {}));
+if (!store.get("ed-lay-g", false)) { LAY.bin = 0; LAY.insp = 0; LAY.tl = 0; store.set("ed-layout", LAY); store.set("ed-lay-g", true); }      // the new arrangement starts from its own sizes, once
 function applyLayout() {
   const st = $("edit").style;
   if (LAY.bin) st.setProperty("--binw", LAY.bin + "px"); else st.removeProperty("--binw");
@@ -1130,27 +1262,19 @@ setDirty(false); sizeView(); drawBin(); refresh(); fitZoom(); offerDraft();
 if (DROID) takeSharedFiles().then((f) => { if (f && f.length) addFiles(f); }).catch(() => {});      // files shared to the app from another app
 
 
-/* ---- ✨ Describe an edit: Claude reads the timeline (clip names, rows, times and settings, never the media itself) and
+/* ---- ✨ Describe an edit: the AI reads the timeline (clip names, rows, times and settings, never the media itself) and
    your words, and answers with edits from a short list (cut a stretch out, split, delete, move, trim, change a setting,
-   add a title, close gaps, add a marker). They're all done in one step, so one Undo takes them all back. With your own
-   Claude API key, kept on this device (Settings → Claude). The switch Settings → Claude → ✨ Describe an edit shows the bar. */
+   add a title, close gaps, add a marker). They're all done in one step, so one Undo takes them all back. Who answers is
+   chosen in Settings → AI/Internet (agclaude.js). The switch ✨ Describe an edit there shows the bar. */
 const AI_PROPS = Object.keys(DEF).concat(["text", "size", "color", "bg", "bold", "font"]);
-const aiKey = () => String(store.get("ai-key", "") || "").trim();
-function aiShow() { $("aiBar").hidden = !OPT.ai; }
-$("aiKey").value = aiKey(); $("aiKey").onchange = () => { store.set("ai-key", $("aiKey").value.trim()); };
-aiShow();
-// Claude with the API key on this device (only ever to Anthropic's API)
-async function claudeOwnKey(req) {
-  const headers = { "content-type": "application/json", "x-api-key": aiKey(), "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" };
-  const url = "https://api.anthropic.com/v1/messages", text = JSON.stringify(req);
-  let r;
-  if (window.native && window.native.httpPost) r = await window.native.httpPost(url, headers, text);
-  else { const f = await fetch(url, { method: "POST", headers, body: text }); r = { ok: true, status: f.status, body: await f.text() }; }
-  if (!r || !r.ok) throw new Error("Couldn't reach Claude. Check the internet connection.");
-  let j = null; try { j = JSON.parse(r.body); } catch (e) {}
-  if (r.status !== 200) throw new Error(r.status === 401 ? "That Claude API key isn't accepted. Check it in Settings → Claude." : r.status === 429 || r.status === 529 ? "Claude is busy right now. Try again in a minute." : (j && j.error && j.error.message) || "Claude answered " + r.status + ".");
-  return j;
-}
+function aiShow() { $("aiBar").hidden = !(OPT.ai && AGC.on()); }
+// the key typed in the old Claude card moves into the AI/Internet group once
+try { const old = String(store.get("ai-key", "") || "").trim(), V = window.agVault; if (old) { if (V && !V.get("agc.key.claude")) V.set("agc.key.claude", old); store.set("ai-key", ""); } } catch (e) {}
+AGC.mount($("agcBox"));
+AGC.aiUses(["✨ Describe an edit: your words and the timeline's layout are sent, and the AI answers with edits"]);
+AGC.netUses(["Get it: downloading ffmpeg (Settings → Tools)"]);
+window.addEventListener("agclaude-change", aiShow);
+aiShow(); placeAi();
 function aiLayout() {
   const r2 = (v) => Math.round(v * 100) / 100;
   return { fps: P.fps, size: P.w + "x" + P.h, playhead: r2(T), length: r2(total()), selected: sel || null, markers: P.markers || [],
@@ -1171,7 +1295,7 @@ function cutRange(from, to, ripple) {
 async function aiEdit() {
   const want = $("aiWant").value.trim();
   if (!want) { $("aiWant").focus(); return; }
-  if (!aiKey()) { toast("Add your Claude API key first: Settings → Claude."); agTab("set"); return; }
+  if (!AGC.ready()) { toast("Set up AI first: Settings → AI/Internet."); agTab("set"); return; }
   if (!allClips().length && !/title|text/i.test(want)) { toast("Add some clips to the timeline first."); return; }
   const op = { type: "object", properties: {
     op: { type: "string", enum: ["cut_range", "split", "delete", "move", "trim", "set", "add_text", "close_gaps", "marker"] },
@@ -1181,13 +1305,13 @@ async function aiEdit() {
   const req = { model: "claude-sonnet-5-5", max_tokens: 2000, tools: [{ name: "edits", description: "The edits to make, in order.", input_schema: { type: "object", properties: { edits: { type: "array", items: op }, explain: { type: "string", description: "One short sentence on what you did, or why you couldn't" } }, required: ["edits", "explain"] } }], tool_choice: { type: "auto" }, system: "Answer only by calling the edits tool, with nothing else.",
     messages: [{ role: "user", content: "A video editor's timeline (times in seconds; row 0 is the top video row, drawn over the others):\n" + JSON.stringify(aiLayout()) +
       "\n\nThe person asks: \"" + want.slice(0, 500) + "\"\n\nMake it with these edits:\n- cut_range {from, to, ripple}: removes that stretch from every unlocked row (ripple closes the gap)\n- split {clip?, at}: cuts a clip (or every clip there) in two\n- delete {clip, ripple}\n- move {clip, start}\n- trim {clip, start?, end?}: new start and/or end time of the clip on the timeline\n- set {clip, prop, value}: speed (0.1-16), vol (0-2), mute, opacity (0-1), fadeIn/fadeOut (seconds), bright/contrast/sat (1 = normal), scale (1 = normal), rot (degrees), x/y (share of the frame, -1 to 1), hue, blur, flipH/flipV, bgBlur; text clips also text, size (share of the height ×100, 9 = normal), color, bg, bold\n- add_text {text, start, end}: a title on the top video row\n- close_gaps {}\n- marker {at}\n\"Here\" / \"now\" means the playhead; \"this clip\" means the selected one. Use the clip ids above. If it can't be done with these, return no edits and say why." }] };
-  $("aiGo").disabled = true; toast("✨ Claude is working it out…", 60000);
+  $("aiGo").disabled = true; toast("✨ " + AGC.name() + " is working it out…", 60000);
   let a;
-  try { const j = await claudeOwnKey(req); a = ((j.content || []).find((c) => c.type === "tool_use") || {}).input; if (!a) throw new Error("Claude's answer couldn't be read."); }
-  catch (e) { const m = e.body && e.body.error && (e.body.error.message || e.body.error); toast("Claude couldn't help: " + (typeof m === "string" ? m : e.message), 6000); $("aiGo").disabled = false; return; }
+  try { const j = await AGC.ask("agoldeneditor", req); a = ((j.content || []).find((c) => c.type === "tool_use") || {}).input || AGC.tool(j); if (!a) throw new Error(AGC.name() + "'s answer couldn't be read."); }
+  catch (e) { const m = e.body && e.body.error && (e.body.error.message || e.body.error); toast(AGC.name() + " couldn't help: " + (typeof m === "string" ? m : e.message), 6000); $("aiGo").disabled = false; return; }
   $("aiGo").disabled = false;
   const edits = Array.isArray(a.edits) ? a.edits : [];
-  if (!edits.length) { toast("✨ " + (a.explain || "Claude made no change."), 7000); return; }
+  if (!edits.length) { toast("✨ " + (a.explain || AGC.name() + " made no change."), 7000); return; }
   let done = 0;
   change(() => {
     for (const e of edits) {
