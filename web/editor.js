@@ -20,7 +20,7 @@ const OPT = Object.assign({ snap: false, match: false, autosave: false, proxy: f
 [["sSnap", "snap"], ["sMatch", "match"], ["sAutosave", "autosave"], ["sProxy", "proxy"], ["sStartQ", "startQ"], ["sHalf", "half"], ["sAskSep", "askSep"], ["sSep", "sep"], ["sLoop", "loop"], ["sThumbs", "thumbs"], ["sWaves", "waves"], ["sGuides", "guides"], ["sAi", "ai"]].forEach(([id, k]) => {
   const e = $(id); e.checked = !!OPT[k]; e.onchange = () => { OPT[k] = e.checked; store.set("ed-opt", OPT); if (k === "half") sizeView(); if (k === "thumbs" || k === "waves") drawTimeline(); if (k === "guides") drawFrame(); if (k === "ai") aiShow(); };
 });
-$("keys").innerHTML = [["Space", "Play / pause"], ["S", "Split the clip under the playhead"], ["Del", "Delete the clip"], ["Shift+Del", "Delete and close the gap"], ["Ctrl+D", "Duplicate"], ["Ctrl+Z / Ctrl+Y", "Undo / redo"], ["Ctrl+S", "Save the project"], ["← / →", "One frame (Shift: one second)"], ["Home / End", "Start / end"], ["V / C", "Select tool / Razor tool"], ["+ / −", "Zoom the timeline"], ["M", "Mute the clip"], ["Shift+M", "Marker at the playhead (again: remove it)"], ["I / O", "Start / end of the range (Shift+X: forget it)"], ["Ctrl+C / X / V", "Copy / cut / paste the clip at the playhead"], ["F", "Freeze frame"], ["Ctrl / Shift + click", "Select several clips (they move and delete together)"], ["Ctrl+A", "Select every clip"], ["Alt + drag", "Slide what a clip shows, without moving it"], ["Drag on an empty row", "Select every clip the box touches"], ["Drag on the monitor", "Move the selected clip (mouse wheel: its size)"]]
+$("keys").innerHTML = [["Space", "Play / pause"], ["S", "Split the clip under the playhead"], ["R", "Crop the picture"], ["Del", "Delete the clip"], ["Shift+Del", "Delete and close the gap"], ["Ctrl+D", "Duplicate"], ["Ctrl+Z / Ctrl+Y", "Undo / redo"], ["Ctrl+S", "Save the project"], ...(WIN ? [["Ctrl+T / Ctrl+W", "New tab / close the tab"], ["Ctrl+Tab", "Next tab (Shift: the one before)"]] : []), ["← / →", "One frame (Shift: one second)"], ["Home / End", "Start / end"], ["V / C", "Select tool / Razor tool"], ["+ / −", "Zoom the timeline"], ["M", "Mute the clip"], ["Shift+M", "Marker at the playhead (again: remove it)"], ["I / O", "Start / end of the range (Shift+X: forget it)"], ["Ctrl+C / X / V", "Copy / cut / paste the clip at the playhead"], ["F", "Freeze frame"], ["Ctrl / Shift + click", "Select several clips (they move and delete together)"], ["Ctrl+A", "Select every clip"], ["Alt + drag", "Slide what a clip shows, without moving it"], ["Drag on an empty row", "Select every clip the box touches"], ["Drag on the monitor", "Move the selected clip (mouse wheel: its size)"]]
   .map(([k, d]) => "<kbd>" + k + "</kbd><span>" + d + "</span>").join("");
 
 /* ---- tabs: Edit | Export | Settings (Settings last, as in every aGolden app) ---- */
@@ -85,7 +85,7 @@ function slideAt(c, t, tr) { const k = xtOf(c); if (k !== "slideR" && k !== "sli
 const frame = () => 1 / (P.fps || 30);
 const snapF = (t) => Math.round(t * P.fps) / P.fps;
 
-function setDirty(v) { dirty = v; $("pname").textContent = projName; $("pname").classList.toggle("dirty", v); if (WIN) window.ed.dirty(v); }
+function setDirty(v) { dirty = v; $("pname").textContent = projName; $("pname").classList.toggle("dirty", v); if (window.tabSay) tabSay(); }
 /** Every edit goes through here: fn changes P; the state before it is kept for Undo. */
 function change(fn, quiet) {
   undo.push(JSON.stringify(P)); if (undo.length > 120) undo.shift(); redo = [];
@@ -103,7 +103,7 @@ function mediaUrl(m) { return m.blobUrl || (WIN ? "agmedia://m/" + m.id + (m.use
 function addMedia(m) {                      // m from the app (Windows) or built from a picked File (phone / browser)
   if (m.error) { toast(m.name + ": " + (m.error === "missing" ? "the file isn't there any more" : m.error), 4500); return null; }
   const had = MEDIA.get(m.id); if (had) return had;
-  MEDIA.set(m.id, m); drawBin(); probe(m);
+  MEDIA.set(m.id, m); drawBin(); probe(m); if (window.tabSay) tabSay();
   if (OPT.match && m.kind === "video" && m.w && m.h && !allClips().length && !P.sized) { P.sized = true; P.w = m.w; P.h = m.h; if (m.fps >= 10 && m.fps <= 240) P.fps = Math.round(m.fps * 100) / 100; sizeView(); drawInspector(); }
   return m;
 }
@@ -195,7 +195,7 @@ try { new MutationObserver(() => { $("inspBtn").textContent = $("inspTitle").tex
 let dragMedia = null;
 
 /* ---- clips ---- */
-const DEF = { speed: 1, vol: 1, mute: false, opacity: 1, x: 0, y: 0, scale: 1, rot: 0, fadeIn: 0, fadeOut: 0, bright: 1, contrast: 1, sat: 1, cl: 0, cr: 0, ct: 0, cb: 0, flipH: false, flipV: false, hue: 0, blur: 0, bgBlur: false };      // cl..cb: the crop, as shares of the source cut off the left, right, top, bottom
+const DEF = { speed: 1, vol: 1, mute: false, opacity: 1, x: 0, y: 0, scale: 1, rot: 0, fadeIn: 0, fadeOut: 0, bright: 1, contrast: 1, sat: 1, cl: 0, cr: 0, ct: 0, cb: 0, flipH: false, flipV: false, hue: 0, blur: 0, bgBlur: false, cm: false };      // cl..cb: the crop, as shares of the source cut off the left, right, top, bottom
 const isVisual = (c) => c.kind !== "audio";
 const srcDur = (c) => { const m = MEDIA.get(c.media); return c.kind === "video" || c.kind === "audio" ? (m && m.dur) || Infinity : Infinity; };
 function overlaps(tr, c, start, dur) { return tr.clips.some((o) => o !== c && start < o.start + o.dur - 1e-4 && start + dur > o.start + 1e-4); }
@@ -264,6 +264,7 @@ function freezeFrame() {
     const tr = trackOf(c), still = Object.assign(JSON.parse(JSON.stringify(c)), { id: uid(), kind: "still", still: id, name: "Freeze frame", start: t, in: 0, dur: hold, speed: 1, fadeIn: 0, fadeOut: 0, mute: true });
     // a sound clip made from the same video (added "separately") is cut and moved along too, so picture and sound stay together
     const partner = allClips().find((o) => o.kind === "audio" && o.media === c.media && t > o.start && t < o.start + o.dur && Math.abs((o.start - o.in / o.speed) - (c.start - c.in / c.speed)) < 0.02), ptr = partner && trackOf(partner);
+    if (c.cm) stopCrop(still, cropAt(c, t));
     delete still.media; splitAt(c, t);
     tr.clips.forEach((o) => { if (o.start >= t - 1e-4) o.start = snapF(o.start + hold); });          // everything after makes room
     if (partner && splitAt(partner, t)) ptr.clips.forEach((o) => { if (o.start >= t - 1e-4) o.start = snapF(o.start + hold); });
@@ -328,7 +329,7 @@ function cutSilences(c, res) {
   change(() => {
     for (const o of pal ? [c, pal] : [c]) {
       const tr = trackOf(o), end = o.start + o.dur; let at = o.start;
-      const parts = segs.map((k, n) => { const q = Object.assign(JSON.parse(JSON.stringify(o)), { id: uid(), in: k[0], dur: snapF((k[1] - k[0]) / o.speed), start: snapF(at), xin: 0, fadeIn: n ? 0 : o.fadeIn, fadeOut: n === segs.length - 1 ? o.fadeOut : 0, link: o.link ? o.link + "-" + n : undefined }); at = q.start + q.dur; return q; });
+      const parts = segs.map((k, n) => { const q = Object.assign(JSON.parse(JSON.stringify(o)), { id: uid(), in: k[0], dur: snapF((k[1] - k[0]) / o.speed), start: snapF(at), xin: 0, fadeIn: n ? 0 : o.fadeIn, fadeOut: n === segs.length - 1 ? o.fadeOut : 0, link: o.link ? o.link + "-" + n : undefined }, cropPiece(o, clamp((k[0] - o.in) / (o.dur * o.speed), 0, 1), clamp((k[1] - o.in) / (o.dur * o.speed), 0, 1))); at = q.start + q.dur; return q; });
       tr.clips = tr.clips.filter((x) => x !== o).concat(parts);
       tr.clips.forEach((x) => { if (!parts.includes(x) && x.start >= end - 1e-4) x.start = snapF(x.start - (end - at)); });          // what came after moves up
     }
@@ -358,6 +359,7 @@ function saveFrame() {
 function splitAt(c, t) {
   if (!c || t <= c.start + frame() / 2 || t >= c.start + c.dur - frame() / 2) return false;
   const tr = trackOf(c), left = t - c.start, b = JSON.parse(JSON.stringify(c));
+  { const f = left / c.dur; Object.assign(b, cropPiece(c, f, 1)); Object.assign(c, cropPiece(c, 0, f)); }
   b.id = uid(); b.start = t; b.dur = c.dur - left; b.in = c.in + left * (c.kind === "video" || c.kind === "audio" ? c.speed : 0); b.fadeIn = 0;
   c.dur = left; c.fadeOut = 0; tr.clips.push(b); return true;
 }
@@ -432,6 +434,7 @@ function fadeAt(c, t, tr, sound) {
 const srcTime = (c, t) => (c.rev ? c.in + (c.dur - (t - c.start)) * (c.speed || 1) : c.in + (t - c.start) * (c.speed || 1));          // c.rev: the clip plays backwards
 /** Keeps a player for every clip at or just ahead of the playhead, at the right spot, and lets go of the others. */
 function syncPlayers(force) {
+  if (window.tabAway) return;          // another tab is in front (tabs.js): nothing plays or loads here until this one is back
   const keep = new Set();
   for (const tr of P.tracks) for (const c of tr.clips) {
     if (c.kind === "text" || c.kind === "still") continue;
@@ -502,6 +505,17 @@ function motionAt(c, t) {
   return { scale: Math.max(0.01, go(c.scale || 1, c.scale2)), x: go(c.x, c.x2), y: go(c.y, c.y2), rot: go(c.rot, c.rot2) };
 }
 const cropOf = (c) => { const l = clamp(c.cl || 0, 0, 0.98), t = clamp(c.ct || 0, 0, 0.98); return c.kind === "text" ? { l: 0, r: 0, t: 0, b: 0 } : { l, t, r: clamp(c.cr || 0, 0, 0.98 - l), b: clamp(c.cb || 0, 0, 0.98 - t) }; };
+/** The crop at time t. With c.cm the kept part moves across the clip, from cl/ct to cl2/ct2 (its size stays); c.cease is the
+    pace; c.cmA..c.cmB is the stretch of the movement this clip shows (0..1: a Split shares it out, so a cut changes nothing). */
+const cropEase = (c, p) => { const a = c.cmA == null ? 0 : c.cmA, b = c.cmB == null ? 1 : c.cmB, q = a + (b - a) * clamp(p, 0, 1); return c.cease === "linear" ? q : q * q * (3 - 2 * q); };
+function cropAt(c, t) {
+  const k = cropOf(c); if (!c.cm) return k;
+  const p = cropEase(c, (t - c.start) / Math.max(0.04, c.dur)), w = k.l + k.r, h = k.t + k.b, l = k.l + (clamp(c.cl2 || 0, 0, w) - k.l) * p, u = k.t + (clamp(c.ct2 || 0, 0, h) - k.t) * p;
+  return { l, r: w - l, t: u, b: h - u };
+}
+const stopCrop = (c, k) => { c.cl = k.l; c.cr = k.r; c.ct = k.t; c.cb = k.b; c.cm = false; for (const n of ["cl2", "ct2", "cease", "cmA", "cmB"]) delete c[n]; };          // a crop that stays put
+/** The part of c's crop movement that a piece of it shows, from f0 to f1 (shares of c's length) */
+const cropPiece = (c, f0, f1) => { if (!c.cm) return {}; const a = c.cmA == null ? 0 : c.cmA, b = c.cmB == null ? 1 : c.cmB; return { cmA: a + (b - a) * f0, cmB: a + (b - a) * f1 }; };
 /** The clip's source size in pixels (of the original file, not of a preview copy) */
 function srcSize(c) { if (c.kind === "still") { const i = stillFor(c); return i && i.naturalWidth ? { w: i.naturalWidth, h: i.naturalHeight } : null; } const m = MEDIA.get(c.media); return m && m.w && m.h ? { w: m.w, h: m.h } : null; }
 /* Green screen (c.keyOn, c.keyColor, c.keyTol): the pixels close to that colour become see-through. The preview works it
@@ -523,6 +537,7 @@ function chromaCut(c, src, cx, cy, sw, sh) {
 const areaOf = (c) => { const a = c.azOn && c.az; if (!a || c.kind === "text") return null; const x = clamp(+a.x || 0, 0, 0.98), y = clamp(+a.y || 0, 0, 0.98), w = clamp(+a.w || 0.3, 0.02, 1 - x), h = clamp(+a.h || 0.3, 0.02, 1 - y); return { x, y, w, h, s: clamp(+c.azS || 24, 2, 80) }; };
 let plainFrame = false, boxes = [];          // boxes: where each clip was drawn, for picking one on the monitor
 function drawFrame() {
+  if (cropDraw) cropDraw();
   const W = view.width, H = view.height; boxes = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = "none"; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   for (let i = P.tracks.length - 1; i >= 0; i--) {            // bottom row first
@@ -533,7 +548,7 @@ function drawFrame() {
       if (c.kind === "text") { src = textFor(c, W, H); sw = W; sh = H; }
       else if (c.kind === "still") { src = stillFor(c); if (!src || !src.naturalWidth) continue; sw = src.naturalWidth; sh = src.naturalHeight; }
       else { const p = players.get(c.id); if (!p) continue; src = p.el; sw = p.kind === "image" ? src.naturalWidth : src.videoWidth; sh = p.kind === "image" ? src.naturalHeight : src.videoHeight; if (!sw || !sh || (p.kind === "video" && src.readyState < 2)) continue; }
-      const k = cropOf(c), cx = k.l * sw, cy = k.t * sh; sw *= 1 - k.l - k.r; sh *= 1 - k.t - k.b;          // the cropped part is what gets fitted into the frame
+      const k = cropAt(c, T), cx = k.l * sw, cy = k.t * sh; sw *= 1 - k.l - k.r; sh *= 1 - k.t - k.b;          // the cropped part is what gets fitted into the frame
       const mo = motionAt(c, T), f = Math.min(W / sw, H / sh) * mo.scale, dw = sw * f, dh = sh * f; mo.x += slideAt(c, T, tr);
       ctx.save();
       ctx.globalAlpha = clamp(c.opacity, 0, 1) * fadeAt(c, T, tr, false);
@@ -569,7 +584,7 @@ function drawFrame() {
 }
 function seek(t, keepPlaying) { T = clamp(t, 0, Math.max(total(), 0)); if (playing && !keepPlaying) { playFrom = T; playAt = performance.now(); } syncPlayers(true); drawFrame(); }
 function play() {
-  if (playing) return; if (total() <= 0) return;
+  if (playing || window.tabAway) return; if (total() <= 0) return;
   const ac = audioCtx(); if (ac && ac.state === "suspended") ac.resume();
   if (ac && [...players.values()].some((p) => p.kind !== "image" && !p.gain)) dropPlayers();      // players made before the first play get their volume node now
   if (T >= total() - frame() / 2) T = 0;
@@ -588,7 +603,7 @@ function tick() {
 
 /* ---- the timeline ---- */
 let pps = 60;                      // pixels per second
-const HEADW = 0, lanes = $("lanes"), rows = $("rows"), ruler = $("ruler");
+const lanes = $("lanes"), rows = $("rows"), ruler = $("ruler");
 const xOf = (t) => t * pps, tOf = (x) => x / pps;
 function laneWidth() { return Math.max(lanes.clientWidth, xOf(total() + 30)); }
 function drawTimeline() {
@@ -863,8 +878,9 @@ function drawInspector() {
       box.appendChild(el("div", "isec", "Crop"));
       if (s) box.appendChild(el("div", "inote", (cropped ? "Kept: " + cw + "×" + ch + " of " : "Whole picture: ") + s.w + "×" + s.h + ". Shown at " + Math.round(Math.min(P.w / cw, P.h / ch) * c.scale * 100) + "% of its real size" + (Math.min(P.w / cw, P.h / ch) * c.scale > 1.001 ? " (enlarged: softer)." : Math.min(P.w / cw, P.h / ch) * c.scale < 0.999 ? " (shrunk)." : " (pixel for pixel: nothing lost).")));
       const cb2 = el("div", "ibtns"), mk = (t, tip, fn, cls) => { const b = el("button", (cls || "ghost") + " small", t); b.title = tip; b.onclick = fn; cb2.appendChild(b); return b; };
+      if (c.cm) box.appendChild(el("div", "inote", "The kept part moves across the clip."));
       mk("Crop on the picture", "Draw the part to keep on the monitor", () => cropMode(c), "");
-      if (cropped) mk("Remove the crop", "Back to the whole picture", () => change(() => { c.cl = c.cr = c.ct = c.cb = 0; }));
+      if (cropped) mk("Remove the crop", "Back to the whole picture", () => change(() => stopCrop(c, { l: 0, r: 0, t: 0, b: 0 })));
       if (s) mk("Frame = this size", "Makes the project " + cw + "×" + ch + ": the kept part fills the frame pixel for pixel, nothing is lost", () => change(() => { P.w = cw; P.h = ch; P.sized = true; c.scale = 1; c.x = 0; c.y = 0; sizeView(); }));
       if (s) mk("Real size (1:1)", "One pixel of the video = one pixel of the frame. Whatever sticks out of the frame is cut off; move it with Left / right and Up / down", () => change(() => { c.scale = 1 / Math.min(P.w / cw, P.h / ch); }));
       mk("Fill the frame", "Enlarges or shrinks the kept part until it covers the whole frame", () => change(() => { const a = cw || 16, b = ch || 9; c.scale = Math.max(P.w / a, P.h / b) / Math.min(P.w / a, P.h / b); c.x = 0; c.y = 0; }));
@@ -904,19 +920,48 @@ function drawInspector() {
 }
 
 /* ---- cropping on the picture: the whole source is shown on the monitor and the part to keep is drawn on it ---- */
+let cropDraw = null;          // while cropping: draws the crop screen again whenever the monitor gets a new picture (it loaded, or the playhead moved)
+const cropping = () => !!document.querySelector(".cropov");
+const picOf = (c) => !!c && (c.kind === "video" || c.kind === "image" || c.kind === "still");
+/** The Crop button and R: the picked clip (or the picture that goes with a picked sound), else the front picture under the playhead */
+function cropHere() {
+  if (cropping()) return;
+  const open = (c) => picOf(c) && !(trackOf(c) || {}).locked, s = sel && clipById(sel);
+  let c = [s, partnerOf(s), ...selClips()].find(open);
+  if (!c) for (const tr of P.tracks) { if (tr.type !== "video" || tr.hidden || tr.locked) continue; c = tr.clips.find((o) => picOf(o) && T >= o.start - 1e-4 && T < o.start + o.dur); if (c) break; }
+  if (!c) { toast(allClips().some(picOf) ? "Pick a video on the timeline first, or put the playhead over one" : "Add a video to the timeline first"); return; }
+  pick(c.id, false); drawTimeline(); drawInspector(); cropMode(c);
+}
 function cropMode(c) {
-  const p = playerFor(c), s = srcSize(c); if (!p || !s) { toast("The file for this clip is missing"); return; }
+  if (cropping()) return;
+  const s = srcSize(c), p = c.kind === "still" ? { el: stillFor(c), kind: "image" } : playerFor(c); if (!p || !p.el || !s) { toast("The file for this clip is missing"); return; }
   pause(); if (!(T >= c.start && T < c.start + c.dur)) seek(c.start + Math.min(c.dur / 2, 0.5));
+  // the other parts of the same video (after a Split): cropped the same way, unless they already have a crop of their own
+  const kA = cropAt(c, c.start), kB = cropAt(c, c.start + c.dur), same = (o) => { const k = o.start > c.start ? kB : kA, q = cropOf(o); return !o.cm && ["l", "r", "t", "b"].every((n) => Math.abs(q[n] - k[n]) < 1e-6); }, parts = c.kind === "still" ? [] : allClips().filter((o) => o !== c && picOf(o) && o.media === c.media && !(trackOf(o) || {}).locked);
+  const partsLb = el("label", "cropfit"), partsCb = el("input"); partsCb.type = "checkbox"; partsCb.checked = parts.length > 0 && parts.every(same); partsLb.appendChild(partsCb); partsLb.appendChild(document.createTextNode("All " + (parts.length + 1) + " parts of this video"));
   const screen = $("screen"), ov = el("div", "cropov"), cv = el("canvas"), barx = el("div", "cropbar"), x = cv.getContext("2d");
-  const k0 = cropOf(c); let r = { x: k0.l, y: k0.t, w: 1 - k0.l - k0.r, h: 1 - k0.t - k0.b }, shape = "free";
+  const src = () => (players.get(c.id) || p).el;          // the playhead went away and came back: the clip has a new player
+  let r = { x: kA.l, y: kA.t, w: 1 - kA.l - kA.r, h: 1 - kA.t - kA.b }, shape = "free";
+  // the kept part can move: a spot at the clip's start ("a") and one at its end ("b"), the same size; r is the one being placed
+  const spot = { a: { x: kA.l, y: kA.t }, b: { x: kB.l, y: kB.t } }; let at = "a", apart = !!c.cm;          // apart: the end has been placed on its own (until then both spots follow the box)
+  const mvLb = el("label", "cropfit"), mvCb = el("input"), stB = el("button", "ghost small", "Start spot"), enB = el("button", "ghost small", "End spot"), pace = el("select"), mvBox = el("span", "cropmv");
+  mvCb.type = "checkbox"; mvCb.checked = !!c.cm; mvLb.title = "The kept part goes from one spot to another across the clip, to follow someone"; mvLb.appendChild(mvCb); mvLb.appendChild(document.createTextNode("Moves across the clip"));
+  stB.title = "Where the kept part is at the clip's start"; enB.title = "Where the kept part is at the clip's end";
+  [["smooth", "Smooth: eases in and out"], ["linear", "Even"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; pace.appendChild(o); }); pace.value = c.cease === "linear" ? "linear" : "smooth"; pace.title = "Pace";
+  mvBox.appendChild(stB); mvBox.appendChild(enB); mvBox.appendChild(pace);
+  const keepSpot = () => { if (apart) spot[at] = { x: r.x, y: r.y }; else spot.a = spot.b = { x: r.x, y: r.y }; };
+  const goSpot = (n, look) => { keepSpot(); if (n === "b") apart = true; at = n; r = { x: clamp(spot[n].x, 0, 1 - r.w), y: clamp(spot[n].y, 0, 1 - r.h), w: r.w, h: r.h }; stB.classList.toggle("on", n === "a"); enB.classList.toggle("on", n === "b"); if (look) seek(n === "a" ? c.start : c.start + c.dur - frame()); draw(); };
+  stB.onclick = () => goSpot("a", true); enB.onclick = () => goSpot("b", true);
+  mvCb.onchange = () => { mvBox.hidden = !mvCb.checked; if (mvCb.checked) { apart = false; at = "a"; goSpot("a", true); } else goSpot("a", false); room(); };
   const ratio = () => (shape === "frame" ? P.w / P.h : shape === "src" ? s.w / s.h : shape === "169" ? 16 / 9 : shape === "916" ? 9 / 16 : shape === "11" ? 1 : shape === "43" ? 4 / 3 : shape === "219" ? 21 / 9 : 0);
   const sel2 = el("select"); [["free", "Any shape"], ["169", "16:9"], ["219", "21:9"], ["43", "4:3"], ["916", "9:16 (vertical)"], ["11", "Square"], ["frame", "Shape of the frame (" + P.w + "×" + P.h + ")"], ["src", "Shape of the video"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; sel2.appendChild(o); });
-  const info = el("span", "cropinfo"), ok = el("button", "small", "Done"), no = el("button", "ghost small", "Cancel"), all = el("button", "ghost small", "Whole picture");
+  const info = el("span", "cropinfo"), ok = el("button", "small", "Done"), no = el("button", "ghost small", "Cancel"), all = el("button", "ghost small", "Whole picture"); no.setAttribute("data-back", "");          // the phone's Back button cancels
   // the exact size in pixels: type it (1920 × 1080) or pick one, and the box takes that size; then drag it into place
   const wIn = el("input"), hIn = el("input"), sizes = el("select"), fit = el("label", "cropfit"), fitCb = el("input");
   [wIn, hIn].forEach((i) => { i.type = "number"; i.min = 16; i.step = 2; i.className = "croppx"; });
   [["", "Exact size…"], ["1920x1080", "1920 × 1080"], ["2560x1440", "2560 × 1440"], ["3840x2160", "3840 × 2160"], ["1280x720", "1280 × 720"], ["1080x1920", "1080 × 1920"], ["1080x1080", "1080 × 1080"]].forEach(([v, t]) => { const o = el("option", "", t); o.value = v; if (v) { const [a, b] = v.split("x").map(Number); o.disabled = a > s.w || b > s.h; } sizes.appendChild(o); });
-  fitCb.type = "checkbox"; fitCb.checked = true; fit.appendChild(fitCb); fit.appendChild(document.createTextNode("Make the frame this size (nothing is scaled)"));
+  fitCb.type = "checkbox"; fitCb.checked = !allClips().some((o) => picOf(o) && o !== c && !(partsCb.checked && parts.includes(o)));          // other pictures on the timeline: the frame stays theirs unless it's ticked
+   fit.appendChild(fitCb); fit.appendChild(document.createTextNode("Make the frame this size (nothing is scaled)"));
   const setPx = (pw, ph) => {              // the box becomes exactly pw × ph pixels of the video, around the same middle
     pw = clamp(Math.round(pw) || 16, 16, s.w); ph = clamp(Math.round(ph) || 16, 16, s.h);
     const w = pw / s.w, h = ph / s.h, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
@@ -924,23 +969,29 @@ function cropMode(c) {
   };
   wIn.onchange = () => setPx(+wIn.value, +hIn.value); hIn.onchange = () => setPx(+wIn.value, +hIn.value);
   sizes.onchange = () => { if (sizes.value) { const [a, b] = sizes.value.split("x").map(Number); setPx(a, b); } sizes.value = ""; };
-  barx.appendChild(sel2); barx.appendChild(sizes); barx.appendChild(wIn); barx.appendChild(el("span", "cropinfo", "×")); barx.appendChild(hIn); barx.appendChild(info); barx.appendChild(el("span", "grow")); barx.appendChild(fit); barx.appendChild(all); barx.appendChild(no); barx.appendChild(ok);
-  ov.appendChild(cv); ov.appendChild(barx); screen.appendChild(ov);
+  barx.appendChild(sel2); barx.appendChild(sizes); barx.appendChild(wIn); barx.appendChild(el("span", "cropinfo", "×")); barx.appendChild(hIn); barx.appendChild(info); barx.appendChild(mvLb); barx.appendChild(mvBox); mvBox.hidden = !mvCb.checked; barx.appendChild(el("span", "grow")); if (parts.length) barx.appendChild(partsLb); barx.appendChild(fit); barx.appendChild(all); barx.appendChild(no); barx.appendChild(ok);
+  ov.appendChild(cv); ov.appendChild(barx); screen.appendChild(ov); document.body.classList.add("cropping");          // the clip's settings and the play buttons make room: they lay over Done and Cancel
   const fitShape = () => {              // the box takes the wanted shape, as large as fits around its middle
     const q = ratio(); if (!q) return; const cx = r.x + r.w / 2, cy = r.y + r.h / 2; let w = r.w, h = w * s.w / s.h / q;
     if (h > 1) { h = 1; w = h * q * s.h / s.w; } if (w > 1) { w = 1; h = w * s.w / s.h / q; }
     r = { x: clamp(cx - w / 2, 0, 1 - w), y: clamp(cy - h / 2, 0, 1 - h), w, h };
   };
+  // too little room in the monitor (a small window, big text, a phone): the crop screen takes the whole window
+  const room = () => { ov.classList.remove("full"); if (ov.clientHeight - barx.offsetHeight - 24 < 320) ov.classList.add("full"); draw(); };
   const draw = () => {
-    const bw = ov.clientWidth - 16, bh = ov.clientHeight - barx.offsetHeight - 16, f = Math.min(bw / s.w, bh / s.h), dpr = window.devicePixelRatio || 1;
+    const bw = Math.max(40, ov.clientWidth - 16), bh = Math.max(40, ov.clientHeight - barx.offsetHeight - 24), f = Math.min(bw / s.w, bh / s.h), dpr = window.devicePixelRatio || 1;
     cv.style.width = Math.round(s.w * f) + "px"; cv.style.height = Math.round(s.h * f) + "px"; cv.width = Math.round(s.w * f * dpr); cv.height = Math.round(s.h * f * dpr);
-    const W = cv.width, H = cv.height, e = p.el;
+    const W = cv.width, H = cv.height, e = src();
     try { x.drawImage(e, 0, 0, W, H); } catch (err) {}
     x.fillStyle = "rgba(0,0,0,.62)"; x.fillRect(0, 0, W, H);
     try { const ew = p.kind === "image" ? e.naturalWidth : e.videoWidth, eh = p.kind === "image" ? e.naturalHeight : e.videoHeight; x.drawImage(e, r.x * ew, r.y * eh, r.w * ew, r.h * eh, r.x * W, r.y * H, r.w * W, r.h * H); } catch (err) {}
     x.strokeStyle = "#e3b341"; x.lineWidth = 2 * dpr; x.strokeRect(r.x * W, r.y * H, r.w * W, r.h * H);
     x.fillStyle = "#e3b341"; const hs = 6 * dpr; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => x.fillRect((r.x + a * r.w) * W - hs, (r.y + b * r.h) * H - hs, hs * 2, hs * 2));
     x.strokeStyle = "rgba(227,179,65,.35)"; x.lineWidth = dpr; for (let i = 1; i < 3; i++) { x.beginPath(); x.moveTo((r.x + r.w * i / 3) * W, r.y * H); x.lineTo((r.x + r.w * i / 3) * W, (r.y + r.h) * H); x.moveTo(r.x * W, (r.y + r.h * i / 3) * H); x.lineTo((r.x + r.w) * W, (r.y + r.h * i / 3) * H); x.stroke(); }
+    if (mvCb.checked && apart && !whole()) {          // the other spot, dashed, and the way between the two
+      const o = spot[at === "a" ? "b" : "a"], ox = clamp(o.x, 0, 1 - r.w), oy = clamp(o.y, 0, 1 - r.h);
+      if (Math.abs(ox - r.x) + Math.abs(oy - r.y) > 0.002) { x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 1.5 * dpr; x.setLineDash([7 * dpr, 5 * dpr]); x.strokeRect(ox * W, oy * H, r.w * W, r.h * H); x.beginPath(); x.moveTo((r.x + r.w / 2) * W, (r.y + r.h / 2) * H); x.lineTo((ox + r.w / 2) * W, (oy + r.h / 2) * H); x.stroke(); x.setLineDash([]); }
+    }
     const pw = Math.round(r.w * s.w / 2) * 2, ph = Math.round(r.h * s.h / 2) * 2;
     if (document.activeElement !== wIn) wIn.value = pw; if (document.activeElement !== hIn) hIn.value = ph;
     info.textContent = "pixels of the video" + (fitCb.checked ? "" : pw >= P.w && ph >= P.h ? " · enough for the " + P.w + "×" + P.h + " frame" : " · smaller than the " + P.w + "×" + P.h + " frame: it will be enlarged");
@@ -948,7 +999,7 @@ function cropMode(c) {
   // the magnifier: while an edge is dragged (or nudged with the arrow keys), the pixels around it, 8 times larger
   const loupe = el("canvas", "croploupe"), lx = loupe.getContext("2d"), LS = 200, ZOOM = 8; loupe.width = LS; loupe.height = LS; loupe.hidden = true; ov.appendChild(loupe);
   const showLoupe = (fx, fy, cx, cy) => {         // fx, fy: the spot in the video (0..1); cx, cy: where the pointer is on screen
-    const e = p.el, ew = p.kind === "image" ? e.naturalWidth : e.videoWidth, eh = p.kind === "image" ? e.naturalHeight : e.videoHeight; if (!ew) return;
+    const e = src(), ew = p.kind === "image" ? e.naturalWidth : e.videoWidth, eh = p.kind === "image" ? e.naturalHeight : e.videoHeight; if (!ew) return;
     const n = LS / ZOOM, sx = fx * ew - n / 2, sy = fy * eh - n / 2;
     lx.imageSmoothingEnabled = false; lx.fillStyle = "#000"; lx.fillRect(0, 0, LS, LS);
     try { lx.drawImage(e, sx, sy, n, n, 0, 0, LS, LS); } catch (err) {}
@@ -964,12 +1015,13 @@ function cropMode(c) {
     loupe.style.left = Math.max(4, px2) + "px"; loupe.style.top = Math.max(4, py2) + "px"; loupe.hidden = false;
   };
   let loupeT = 0;
+  const whole = () => r.w > 0.999 && r.h > 0.999;          // nothing cropped yet: there is nothing to move, so a drag anywhere draws the part to keep
   cv.onpointerdown = (ev) => {
-    ev.preventDefault(); const b = cv.getBoundingClientRect(), px = (ev.clientX - b.left) / b.width, py = (ev.clientY - b.top) / b.height, near = 12 / b.width, nearY = 12 / b.height, q = ratio(), r0 = Object.assign({}, r);
+    ev.preventDefault(); const b = cv.getBoundingClientRect(), px = (ev.clientX - b.left) / b.width, py = (ev.clientY - b.top) / b.height, reach = ev.pointerType === "touch" ? 26 : 12, near = reach / b.width, nearY = reach / b.height, q = ratio(), r0 = Object.assign({}, r);
     // which edge is under the pointer: left / right, top / bottom (a corner is two at once)
     const inY = py > r.y - nearY && py < r.y + r.h + nearY, inX = px > r.x - near && px < r.x + r.w + near;
     const hx = inY && Math.abs(px - r.x) < near ? 0 : inY && Math.abs(px - (r.x + r.w)) < near ? 1 : null, hy = inX && Math.abs(py - r.y) < nearY ? 0 : inX && Math.abs(py - (r.y + r.h)) < nearY ? 1 : null;
-    const inside = px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h, mode = hx !== null || hy !== null ? "size" : inside ? "move" : "new";
+    const inside = px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h, mode = hx !== null || hy !== null ? "size" : inside && !whole() ? "move" : "new";
     const ax = mode === "new" ? px : hx === null ? null : r.x + (1 - hx) * r.w, ay = mode === "new" ? py : hy === null ? null : r.y + (1 - hy) * r.h;      // the edges that stay put
     try { cv.setPointerCapture(ev.pointerId); } catch (err) {}
     const move = (e2) => {
@@ -997,10 +1049,11 @@ function cropMode(c) {
     const inY = py > r.y - nearY && py < r.y + r.h + nearY, inX = px > r.x - near && px < r.x + r.w + near;
     const hx = inY && (Math.abs(px - r.x) < near ? 0 : Math.abs(px - (r.x + r.w)) < near ? 1 : null), hy = inX && (Math.abs(py - r.y) < nearY ? 0 : Math.abs(py - (r.y + r.h)) < nearY ? 1 : null);
     const X = typeof hx === "number", Y = typeof hy === "number";
-    cv.style.cursor = X && Y ? (hx === hy ? "nwse-resize" : "nesw-resize") : X ? "ew-resize" : Y ? "ns-resize" : px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h ? "move" : "crosshair";
+    cv.style.cursor = X && Y ? (hx === hy ? "nwse-resize" : "nesw-resize") : X ? "ew-resize" : Y ? "ns-resize" : !whole() && px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h ? "move" : "crosshair";
   };
   // arrow keys: the box moves one pixel of the video at a time (Shift: 10), with the magnifier on its top-left corner
   const keys = (e) => {
+    if ($("edit").hidden || document.querySelector("dialog[open]") || (e.target.tagName === "BUTTON" && e.key === "Enter")) return;
     if (!/^Arrow/.test(e.key) || /^(INPUT|SELECT)$/.test(e.target.tagName)) { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "Enter" && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.stopPropagation(); ok.click(); } return; }
     e.preventDefault(); e.stopPropagation(); const n = e.shiftKey ? 10 : 1, dx = (e.key === "ArrowLeft" ? -n : e.key === "ArrowRight" ? n : 0) / s.w, dy = (e.key === "ArrowUp" ? -n : e.key === "ArrowDown" ? n : 0) / s.h;
     r = Object.assign({}, r, { x: clamp(r.x + dx, 0, 1 - r.w), y: clamp(r.y + dy, 0, 1 - r.h) }); draw();
@@ -1008,20 +1061,25 @@ function cropMode(c) {
   };
   document.addEventListener("keydown", keys, true);
   sel2.onchange = () => { shape = sel2.value; fitShape(); draw(); };
-  all.onclick = () => { r = { x: 0, y: 0, w: 1, h: 1 }; shape = "free"; sel2.value = "free"; draw(); };
-  const close = () => { window.removeEventListener("resize", draw); document.removeEventListener("keydown", keys, true); clearTimeout(loupeT); ov.remove(); };
+  all.onclick = () => { r = { x: 0, y: 0, w: 1, h: 1 }; spot.a = spot.b = { x: 0, y: 0 }; shape = "free"; sel2.value = "free"; draw(); };
+  const close = () => { cropDraw = null; document.body.classList.remove("cropping"); window.removeEventListener("resize", room); document.removeEventListener("keydown", keys, true); clearTimeout(loupeT); ov.remove(); };
   no.onclick = close;
   fitCb.onchange = draw;
   ok.onclick = () => {
-    close(); const pw = Math.round(r.w * s.w / 2) * 2, ph = Math.round(r.h * s.h / 2) * 2;
+    close(); const pw = Math.round(r.w * s.w / 2) * 2, ph = Math.round(r.h * s.h / 2) * 2, others = partsCb.checked ? parts.map((o) => clipById(o.id)).filter(Boolean) : [];
+    c = clipById(c.id); if (!c) { toast("That clip isn't on the timeline any more"); return; }          // looked up again: an Undo in between makes new clips
     change(() => {
-      c.cl = Math.max(0, r.x); c.ct = Math.max(0, r.y); c.cr = Math.max(0, 1 - r.x - r.w); c.cb = Math.max(0, 1 - r.y - r.h); if (c.cl + c.cr + c.ct + c.cb < 0.002) c.cl = c.cr = c.ct = c.cb = 0; c.x = 0; c.y = 0; c.scale = 1;
+      keepSpot(); const spotK = (n) => { const X = clamp(spot[n].x, 0, 1 - r.w), Y = clamp(spot[n].y, 0, 1 - r.h), k = { l: X, t: Y, r: Math.max(0, 1 - X - r.w), b: Math.max(0, 1 - Y - r.h) }; return k.l + k.r + k.t + k.b < 0.002 ? { l: 0, r: 0, t: 0, b: 0 } : k; };
+      const a = spotK(mvCb.checked ? "a" : at), b = mvCb.checked ? spotK("b") : a; stopCrop(c, a); c.x = 0; c.y = 0; c.scale = 1;
+      if (Math.abs(a.l - b.l) + Math.abs(a.t - b.t) > 0.0005) { c.cm = true; c.cl2 = b.l; c.ct2 = b.t; c.cease = pace.value; }
+      for (const o of others) stopCrop(o, o.start > c.start ? b : a);          // the parts before it keep the first spot, the ones after it the last
       if (fitCb.checked) { P.w = pw; P.h = ph; P.sized = true; sizeView(); }
     });
     toast(fitCb.checked ? "Cropped, and the frame is now " + pw + "×" + ph + ": every pixel is kept." : "Cropped to " + pw + "×" + ph + ".", 4000);
   };
-  window.addEventListener("resize", draw);
-  draw(); setTimeout(draw, 300);
+  window.addEventListener("resize", room);
+  if (mvCb.checked) goSpot("a", true);
+  room(); cropDraw = draw;
 }
 
 /* ---- project files ---- */
@@ -1030,10 +1088,14 @@ function serial() {
   const stills = {}; for (const c of allClips()) if (c.kind === "still" && STILLS.has(c.still)) stills[c.still] = STILLS.get(c.still);
   return JSON.stringify({ app: "aGoldenEditor", v: 1, project: P, media, stills });
 }
-async function loadSerial(json, file, name) {
+/* The draft of the project that's open has a name of its own (several projects can be open, each in its tab). When another
+   project takes its place, the draft goes too, unless "Save as draft" was picked for it. */
+let draftKey = uid() + uid(), draftKept = false;
+function leaveDraft(key) { if (WIN && !draftKept && key !== draftKey) window.ed.draftClear(draftKey); draftKey = key || uid() + uid(); draftKept = false; }
+async function loadSerial(json, file, name, key) {
   let j; try { j = JSON.parse(json); } catch (e) { toast("That project file is damaged."); return false; }
   if (!j || !j.project || !Array.isArray(j.project.tracks)) { toast("That isn't an aGoldenEditor project."); return false; }
-  pause(); dropPlayers(); MEDIA.clear(); P = j.project; sel = null; undo = []; redo = []; T = 0;
+  pause(); dropPlayers(); leaveDraft(key); MEDIA.clear(); P = j.project; sel = null; undo = []; redo = []; T = 0;
   for (const k in j.stills || {}) STILLS.set(k, j.stills[k]);
   const map = {};
   if (WIN) { const paths = (j.media || []).filter((m) => m.path), list = paths.length ? await window.ed.addPaths(paths.map((m) => m.path)) : []; paths.forEach((m, i) => { const r = list[i]; if (r && !r.error) { addMedia(r); map[m.id] = r.id; } }); }
@@ -1044,22 +1106,24 @@ async function loadSerial(json, file, name) {
   return true;
 }
 async function saveProject(as) {
-  if (WIN) { const r = await window.ed.saveProject(serial(), projFile, !!as); if (!r || !r.ok) { if (r && r.error) toast(r.error); return false; } projFile = r.path; projName = r.name.replace(/\.agedit$/i, ""); setDirty(false); window.ed.draftClear(); toast("Saved"); return true; }
+  if (WIN) { const r = await window.ed.saveProject(serial(), projFile, !!as); if (!r || !r.ok) { if (r && r.error) toast(r.error); return false; } projFile = r.path; projName = r.name.replace(/\.agedit$/i, ""); setDirty(false); draftKept = false; window.ed.draftClear(draftKey); toast("Saved"); return true; }
   store.set("ed-project", serial()); setDirty(false); toast("Saved on this device"); return true;
 }
 async function openProject(file) {
+  if (typeof file === "string" && window.tabWith && tabWith(file)) return;          // open already: its tab comes to the front, this one stays as it is
   if (dirty && !(await askLeave())) return;
   if (WIN) { const r = await window.ed.openProject(typeof file === "string" ? file : ""); if (r && r.ok) loadSerial(r.json, r.path, r.name); else if (r && r.error) toast(r.error); return; }
   const j = store.get("ed-project", ""); if (j) loadSerial(j, "", "Saved project"); else toast("Nothing saved on this device yet");
 }
-async function newProject() { if (dirty && !(await askLeave())) return; pause(); dropPlayers(); MEDIA.clear(); P = blank(); sel = null; undo = []; redo = []; T = 0; projFile = ""; projName = "Untitled"; setDirty(false); sizeView(); drawBin(); refresh(); }
+async function newProject() { if (dirty && !(await askLeave())) return; emptyProject(); }
+function emptyProject() { pause(); dropPlayers(); leaveDraft(); MEDIA.clear(); P = blank(); sel = null; undo = []; redo = []; T = 0; projFile = ""; projName = "Untitled"; setDirty(false); sizeView(); drawBin(); refresh(); }
 /** Unsaved changes: Save, Save as draft, Don't save, or stay. Resolves true when it's fine to go on. */
 function askLeave() {
   return new Promise((done) => {
     const d = el("dialog"); d.style.cssText = "background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px";
     d.appendChild(el("b", "", "This project has changes that aren't saved.")); const row = el("div", "ibtns"); row.style.marginTop = "14px";
     const mk = (t, cls, fn) => { const b = el("button", cls + " small", t); b.onclick = async () => { d.close(); d.remove(); done(await fn()); }; row.appendChild(b); };
-    mk("Save", "", () => saveProject(false)); mk("Save as draft", "ghost", async () => { await saveDraft(); return true; }); mk("Don't save", "ghost", () => true); mk("Cancel", "ghost", () => false);
+    mk("Save", "", () => saveProject(false)); mk("Save as draft", "ghost", async () => { await saveDraft(); draftKept = true; return true; }); mk("Don't save", "ghost", () => { draftKept = false; return true; }); mk("Cancel", "ghost", () => false);
     d.appendChild(row); document.body.appendChild(d); d.showModal();
   });
 }
@@ -1123,21 +1187,22 @@ $("ffGo").onclick = () => { agTab("set"); $("toolsCard").scrollIntoView({ block:
 ffDraw();
 // back to the app (ffmpeg added outside it): looked at again, and the Export tab with it
 { let last = 0; window.addEventListener("focus", () => { if (Date.now() - last < 3000) return; last = Date.now(); ffDraw(); }); }
-async function saveDraft() { const j = JSON.stringify({ file: projFile, name: projName, data: serial() }); if (WIN) await window.ed.draftSave(j); else store.set("ed-draft", j); }
+async function saveDraft() { const j = JSON.stringify({ file: projFile, name: projName, data: serial() }); if (WIN) await window.ed.draftSave(j, draftKey); else store.set("ed-draft", j); }
 setInterval(() => { if (OPT.autosave && dirty && allClips().length) saveDraft(); }, 20000);
 async function offerDraft() {
-  let j = null; try { if (WIN) { const r = await window.ed.draftLoad(); if (r && r.ok) j = JSON.parse(r.json); } else { const s = store.get("ed-draft", ""); if (s) j = JSON.parse(s); } } catch (e) {}
+  if (WIN) return;          // tabs.js: every project has a draft of its own
+  let j = null; try { const s = store.get("ed-draft", ""); if (s) j = JSON.parse(s); } catch (e) {}
   if (!j || !j.data) return;
   $("draftBar").hidden = false;
   $("dOpen").onclick = async () => { $("draftBar").hidden = true; if (await loadSerial(j.data, j.file, j.name)) setDirty(true); };
-  $("dDrop").onclick = () => { $("draftBar").hidden = true; if (WIN) window.ed.draftClear(); else store.set("ed-draft", ""); };
+  $("dDrop").onclick = () => { $("draftBar").hidden = true; store.set("ed-draft", ""); };
 }
 // a project file opened from Windows (double-click): it opens here, in the copy that is already running
 if (WIN) window.ed.onOpenFile(async (file) => {
   if (dirty && !(await askLeave())) return;
   const r = await window.ed.openProject(file); if (r && r.ok) { agTab("edit"); await loadSerial(r.json, r.path, r.name); } else toast((r && r.error) || "Couldn't open that project", 5000);
 });
-if (WIN) window.ed.onSaveAndClose(async (how) => { const ok = how === "draft" ? (await saveDraft(), true) : await saveProject(false); if (ok) window.ed.closed(); });
+if (WIN) window.ed.onSaveAndClose(async (how) => { let ok = false; try { ok = how === "drop" ? (await window.ed.draftClear(draftKey), true) : how === "draft" ? (await saveDraft(), draftKept = true) : await saveProject(false); } finally { window.ed.closed(ok); } });
 
 /* ---- the monitor: click a clip to select it, drag to move it, mouse wheel for its size ---- */
 function clipAtPoint(px, py) { for (let i = boxes.length - 1; i >= 0; i--) { const b = boxes[i]; if (b.w && Math.abs(px - b.x) <= b.w / 2 && Math.abs(py - b.y) <= b.h / 2) return b.id; } return boxes.length && !boxes[boxes.length - 1].w ? boxes[boxes.length - 1].id : null; }
@@ -1222,7 +1287,7 @@ if (!WIN) $("bSaveAs").hidden = true;
 $("bUndo").onclick = () => doUndo(true); $("bRedo").onclick = () => doUndo(false);
 $("tPlay").onclick = () => (playing ? pause() : play()); $("tStart").onclick = () => seek(0); $("tEnd").onclick = () => seek(total());
 $("tBack").onclick = () => { pause(); seek(snapF(T) - frame()); }; $("tFwd").onclick = () => { pause(); seek(snapF(T) + frame()); };
-$("aSplit").onclick = splitHere; $("aDel").onclick = (e) => delSel(e.shiftKey); $("aDup").onclick = dupSel; $("aDetach").onclick = detachSound;
+$("aSplit").onclick = splitHere; $("aCrop").onclick = cropHere; $("aDel").onclick = (e) => delSel(e.shiftKey); $("aDup").onclick = dupSel; $("aDetach").onclick = detachSound;
 $("aTrackV").onclick = () => addTrack("video"); $("aTrackA").onclick = () => addTrack("audio");
 $("zIn").onclick = () => setZoom(pps * 1.4, true); $("zOut").onclick = () => setZoom(pps / 1.4, true); $("zFit").onclick = fitZoom;
 function setTool(t) { tool = t; $("toolSel").classList.toggle("on", t === "sel"); $("toolCut").classList.toggle("on", t === "cut"); document.body.classList.toggle("razor", t === "cut"); }
@@ -1230,7 +1295,7 @@ $("toolSel").onclick = () => setTool("sel"); $("toolCut").onclick = () => setToo
 // Ctrl (or Alt) + wheel anywhere on the timeline: zoom in and out
 $("tl").addEventListener("wheel", (e) => { if (e.ctrlKey || e.altKey) { e.preventDefault(); e.stopPropagation(); setZoom(pps * (e.deltaY < 0 ? 1.2 : 1 / 1.2), true); } }, { passive: false, capture: true });
 document.addEventListener("keydown", (e) => {
-  if ($("edit").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+  if (e.defaultPrevented || $("edit").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector("dialog[open]") || cropping()) return;          // while cropping, the keys belong to the crop
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey; let used = true;
   if (k === " ") playing ? pause() : play();
   else if (ctrl && k === "z") doUndo(!e.shiftKey); else if (ctrl && k === "y") doUndo(false);
@@ -1238,7 +1303,7 @@ document.addEventListener("keydown", (e) => {
   else if (ctrl && k === "a") { const all = P.tracks.filter((tr) => !tr.locked).flatMap((tr) => tr.clips); sel = all.length ? all[0].id : null; more = new Set(all.slice(1).map((o) => o.id)); drawTimeline(); drawInspector(); }
   else if (ctrl && k === "c") copySel(false); else if (ctrl && k === "x") copySel(true); else if (ctrl && k === "v") pasteClip();
   else if (ctrl) used = false;
-  else if (k === "s") splitHere(); else if (k === "delete" || k === "backspace") delSel(e.shiftKey);
+  else if (k === "s") splitHere(); else if (k === "r") cropHere(); else if (k === "delete" || k === "backspace") delSel(e.shiftKey);
   else if (k === "arrowleft") { pause(); seek(snapF(T) - (e.shiftKey ? 1 : frame())); followHead(); } else if (k === "arrowright") { pause(); seek(snapF(T) + (e.shiftKey ? 1 : frame())); followHead(); }
   else if (k === "home") { seek(0); followHead(); } else if (k === "end") { seek(total()); followHead(); }
   else if (k === "v") setTool("sel"); else if (k === "c") setTool("cut");
@@ -1266,7 +1331,7 @@ if (DROID) takeSharedFiles().then((f) => { if (f && f.length) addFiles(f); }).ca
    your words, and answers with edits from a short list (cut a stretch out, split, delete, move, trim, change a setting,
    add a title, close gaps, add a marker). They're all done in one step, so one Undo takes them all back. Who answers is
    chosen in Settings → AI/Internet (agclaude.js). The switch ✨ Describe an edit there shows the bar. */
-const AI_PROPS = Object.keys(DEF).concat(["text", "size", "color", "bg", "bold", "font"]);
+const AI_PROPS = Object.keys(DEF).filter((k) => k !== "cm").concat(["text", "size", "color", "bg", "bold", "font"]);
 function aiShow() { $("aiBar").hidden = !(OPT.ai && AGC.on()); }
 // the key typed in the old Claude card moves into the AI/Internet group once
 try { const old = String(store.get("ai-key", "") || "").trim(), V = window.agVault; if (old) { if (V && !V.get("agc.key.claude")) V.set("agc.key.claude", old); store.set("ai-key", ""); } } catch (e) {}

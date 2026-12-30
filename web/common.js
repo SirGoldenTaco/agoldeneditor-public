@@ -8,7 +8,6 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 // rounded down, the way Windows' Properties shows sizes (352,878 bytes: 344 KB), so the numbers match what people compare with
 const fmtDown = (v, d) => { const f = Math.pow(10, d); return (Math.floor(v * f + 1e-9) / f).toFixed(d); };
 const fmtSize = (n) => n >= 1073741824 ? fmtDown(n / 1073741824, 2) + " GB" : n >= 1048576 ? fmtDown(n / 1048576, n >= 104857600 ? 0 : 1) + " MB" : n >= 1024 ? Math.floor(n / 1024) + " KB" : Math.round(n || 0) + " B";
-const fmtTime = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(2).padStart(5, "0"); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- saved settings */

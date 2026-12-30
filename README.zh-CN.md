@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > 本页面为机器翻译，可能存在错误。以英文页面为准：[README.md](README.md)
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@
 - **视频优先：** 在电脑上，视频铺满整个区域，按钮悬浮在视频之上，您的媒体文件以一条胶片带的形式显示在下方（附带搜索框），然后是时间轴；片段（或项目）的设置会在视频上方打开。窄窗口会保持这种堆叠的页面布局。
 - **编辑：** 添加视频、图片和声音（或直接拖入），将它们放置在时间轴的行中，进行分割、修剪、移动、淡入淡出，更改片段的尺寸、位置、颜色和速度，添加标题和彩色背景，录制旁白，并对所有操作进行撤销 / 重做。项目会保存为 `.agedit` 文件，位置由您选择。
 - **转场和特效：** 溶解、黑场过渡、从右侧或左侧滑入；**模糊区域**（人脸、姓名、车牌号）、**绿幕**，以及用于短片的**倒放**。预览和导出的效果是一致的。
+- **裁剪**（在“分割”旁边，或按 **R**）：画出画面中要保留的部分，或选择一个形状。保留的部分还可以在片段中从起点移动到终点，以跟随某人。
+- **同时打开多个项目**：每个项目在顶部栏中都有自己的标签页（**Ctrl+T** 新建，最多十二个），撤销和预览各自独立。所有导出共用一个队列。
 - **声音：** 音量可以在片段内变化；**低于其他声音** 会在另一行有声音时，将声音片段降低 6、12 或 18 dB；**移除静音** 会显示将被移除的部分（以红色标示），并提供三种设置供尝试，之后才会进行更改。
 - **导出：** MP4 (H.264, H.265, AV1)、MKV、WebM、MOV (ProRes)、GIF，或仅声音 (MP3, WAV, FLAC)，尺寸、帧率和质量由您选择，或指定文件大小。**预设**（YouTube 1080p 和 4K、Discord 10 MB、小文件、GIF、仅声音、母版，以及您自定义的），显示视频的一帧以及文件大小的预估。导出任务进入队列，并由您的电脑通过 **ffmpeg** 处理（见下文：应用会帮助您获取它；如果有可用的图形卡视频编码器，它会使用）。如果时间轴上的片段过多，无法一次导出：应用会提示您使用 In 和 Out 分段导出。
 - **✨ 描述编辑**（可选，默认关闭：设置 → AI/Internet 初始为 Off）：写下您想要的内容（“剪切 0:10 到 0:15”、“在结尾淡出音乐”），您选择的 AI 将执行这些编辑；一次撤销即可恢复所有更改。仅发送时间轴的布局（片段名称，通常是文件名、时间和设置），绝不会发送您的视频或声音。由谁回答由您选择：**Claude**（使用您自己的密钥，`api.anthropic.com`）、**OpenRouter**（使用您自己的密钥，`openrouter.ai`；免费模型由可能保留您发送内容的提供商运行，卡片上会有说明）、**其他服务**（您输入的任何 OpenAI 兼容地址和密钥）或**本机**（Ollama 位于 `127.0.0.1:11434`：没有任何数据离开您的电脑）。勾选多个选项后，每次点击 ✨ 都会询问本次由哪个服务回答。
@@ -36,6 +40,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="编辑"></a><br><b>编辑</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="设置 （全部关闭）"></a><br><b>设置 （全部关闭）</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="裁剪"></a><br><b>裁剪</b></td></tr>
 </table>
 
 <sub>截图是该应用基于此代码生成的自身界面（其名称旁的小 *Web* 标签表示截图时处于预览模式）。所示路径为虚构（`C:\Users\You\…`）。</sub>
@@ -157,7 +162,7 @@
 
 ## 更新内容
 
-参见 [CHANGELOG.md](CHANGELOG.md)。
+参见 [CHANGELOG.md](CHANGELOG.md)。在应用中：**设置 → 提出建议或报告错误**（会打开此页面；应用本身不发送任何内容）。
 
 ## 许可证
 

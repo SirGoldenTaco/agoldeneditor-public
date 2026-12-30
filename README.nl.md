@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Deze pagina is automatisch vertaald en kan fouten bevatten. De Engelse pagina is de referentie: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Een videobewerker met een tijdlijn en een exportwachtrij. Voor Windows en Linux.
 - **Eerst de video:** op een computer is de video van rand tot rand met de knoppen eroverheen, je media is eronder één filmstrip (met een zoekvak), daarna de tijdlijn; de instellingen van een clip (of van het project) openen boven de video. Een smalle vensterhoudt de gestapelde pagina.
 - **Bewerken:** voeg video's, foto's en geluid toe (of sleep ze erin), plaats ze op rijen in de tijdlijn, splits, knip, verplaats, fade, wijzig de grootte, positie, kleur en snelheid van een clip, voeg titels en gekleurde achtergronden toe, neem een voice-over op, en maak alles Ongedaan maken / Opnieuw uitvoeren. Projecten worden opgeslagen als `.agedit` bestanden waar je maar wilt.
 - **Overgangen en effecten:** Dissolve, Dip to black, Slide in from the right or the left; **Blur an area** (een gezicht, een naam, een kentekenplaat), **Green screen**, en **Backwards** voor korte clips. De voorvertoning en de export doen hetzelfde.
+- **Bijsnijden** (naast Splitsen, of **R**): teken het deel van het beeld dat blijft, of kies een vorm. Dat deel kan tijdens de clip ook bewegen, van een beginplek naar een eindplek, om iemand te volgen.
+- **Meerdere projecten tegelijk**, elk in een eigen tabblad in de bovenste balk (**Ctrl+T** opent er een, tot twaalf), met een eigen Ongedaan maken en voorbeeld. Alle exports delen één wachtrij.
 - **Geluid:** het volume kan over een clip veranderen; **Under other sound** verlaagt een geluidsclip met 6, 12 of 18 dB terwijl een andere rij geluid heeft; **Remove silences** toont wat eruit zou gaan (in rood), met drie instellingen om te proberen, voordat er iets verandert.
 - **Exporteren:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF, of alleen geluid (MP3, WAV, FLAC), in de grootte, beeldfrequentie en kwaliteit die je kiest, of tot een bestandsgrootte. **Presets** (YouTube 1080p en 4K, Discord 10 MB, Small file, GIF, Sound only, Master, en de jouwe), een frame van je video en ongeveer hoe groot het bestand zal zijn. Exporten gaan in een wachtrij en worden op je computer gemaakt door **ffmpeg** (zie hieronder: de app helpt je het te krijgen; het gebruikt de video-encoder van je grafische kaart als die er is). Een tijdlijn met te veel clips voor één export: de app zegt om het in delen te exporteren met In en Out.
 - **✨ Beschrijf een bewerking** (optioneel, uit: Instellingen → AI/Internet start op Uit): schrijf wat je wilt ("knip 0:10 tot 0:15", "fade de muziek uit aan het einde") en de AI die je kiest maakt de bewerkingen; één Ongedaan maken maakt ze allemaal ongedaan. Alleen de indeling van de tijdlijn wordt verzonden (clipnamen, meestal de bestandsnamen, tijden en instellingen), nooit je video of geluid. Wie antwoordt is jouw keuze: **Claude** (je eigen sleutel, `api.anthropic.com`), **OpenRouter** (je eigen sleutel, `openrouter.ai`; gratis modellen worden uitgevoerd door providers die wat je verstuurt mogelijk bewaren, en de kaart zegt dat), **Other service** (elk OpenAI-compatibel adres en sleutel dat je typt) of **On this PC** (Ollama op `127.0.0.1:11434`: niets verlaat je computer). Vink er meerdere aan en elke ✨ vraagt welke er deze keer antwoordt.
@@ -38,6 +42,7 @@ De app opent in de taal van je apparaat als deze beschikbaar is, anders in het E
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Bewerken"></a><br><b>Bewerken</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Instellingen (allemaal uit)"></a><br><b>Instellingen (allemaal uit)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Bijsnijden"></a><br><b>Bijsnijden</b></td></tr>
 </table>
 
 <sub>De schermafbeeldingen zijn de eigen interface van de app, gemaakt met deze code (het kleine *Web*-label naast de naam is de voorschouwmodus waarin ze zijn gemaakt). De weergegeven paden zijn verzonnen (`C:\Users\You\…`).</sub>
@@ -185,7 +190,7 @@ verwijdert met de sleutelbos-app van je desktopomgeving. De tools staan in `~/.l
 
 ## Wat er veranderd is
 
-Zie [CHANGELOG.md](CHANGELOG.md).
+Zie [CHANGELOG.md](CHANGELOG.md). In de app: **Instellingen → Idee voorstellen of bug melden** (opent deze pagina; de app zelf verstuurt niets).
 
 ## Licentie
 

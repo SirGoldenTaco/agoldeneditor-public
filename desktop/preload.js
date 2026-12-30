@@ -18,7 +18,8 @@ contextBridge.exposeInMainWorld("ed", {
   pathOf: (file) => { try { return webUtils.getPathForFile(file); } catch (e) { return ""; } },       // a file dropped on the window
   saveProject: call("ed-project-save"), openProject: call("ed-project-open"),
   recentOpt: call("ed-recent-opt"), recentSet: call("ed-recent-set"), draftSave: call("ed-draft-save"), draftLoad: call("ed-draft-load"), draftClear: call("ed-draft-clear"),
-  dirty: call("ed-dirty"), closed: call("ed-closed"), onSaveAndClose: on("ed-save-and-close"), onOpenFile: on("ed-open-file"),
+  closed: call("ed-closed"), onSaveAndClose: on("ed-save-and-close"), onOpenFile: on("ed-open-file"),
+  tabReady: call("ed-tab-ready"), tabState: call("ed-tab-state"), tabNew: call("ed-tab-new"), tabGo: call("ed-tab-go"), tabShut: call("ed-tab-shut"), tabGone: call("ed-tab-gone"), tabBack: call("ed-tab-back"), onTabs: on("ed-tabs"), onShut: on("ed-shut"), onSay: on("ed-say"), onKeep: on("ed-keep"),
   queueAdd: call("ed-queue-add"), queueState: call("ed-queue-state"), queueStart: call("ed-queue-start"), queueCancel: call("ed-queue-cancel"),
   queueRemove: call("ed-queue-remove"), queueClear: call("ed-queue-clear"), queueShow: call("ed-queue-show"), queuePlay: call("ed-queue-play"),
   outFolder: call("ed-out-folder"), onQueue: on("ed-queue"), onProxy: on("ed-proxy"),

@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Cette page a été traduite automatiquement et peut contenir des erreurs. La page en anglais fait foi : [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -13,6 +15,8 @@ Un éditeur vidéo avec une chronologie et une file d'exportation. Pour Windows 
   et Annulez / Rétablissez tout. Les projets sont enregistrés sous forme de fichiers `.agedit` où vous le souhaitez.
 - **Transitions et effets :** Dissolve, Dip to black, Slide in from the right or the left ; **Flouter une zone** (un visage, un
   nom, une plaque d'immatriculation), **Green screen**, et **Backwards** pour les clips courts. L'aperçu et l'exportation font la même chose.
+- **Rogner** (à côté de Diviser, ou **R**) : dessinez la partie de l'image à garder, ou choisissez une forme. Cette partie peut aussi se déplacer pendant le clip, d'un point de départ à un point d'arrivée, pour suivre quelqu'un.
+- **Plusieurs projets à la fois**, chacun dans son onglet dans la barre du haut (**Ctrl+T** en ouvre un, douze au plus), avec sa propre annulation et son aperçu. Tous les exports partagent une seule file.
 - **Son :** le volume peut varier sur la durée d'un clip ; **Sous d'autres sons** abaisse un clip audio de 6, 12 ou 18 dB pendant
   qu'une autre rangée a du son ; **Supprimer les silences** montre ce qui serait supprimé (en rouge), avec trois réglages à essayer, avant que quoi que ce soit ne change.
 - **Exporter :** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF, ou son uniquement (MP3, WAV, FLAC), à la taille, au taux de
@@ -50,6 +54,7 @@ L'application s'ouvre dans la langue de votre appareil si elle est disponible, s
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Modifier"></a><br><b>Modifier</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Paramètres (tout désactivé)"></a><br><b>Paramètres (tout désactivé)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Rogner"></a><br><b>Rogner</b></td></tr>
 </table>
 
 <sub>Les captures d'écran sont l'interface propre de l'application créée à partir de ce code (le petit libellé *Web* à côté de son nom est le mode d'aperçu dans lequel elles ont été prises). Les chemins affichés sont fictifs (`C:\Users\You\…`).</sub>
@@ -199,7 +204,7 @@ avec l'application de trousseau de votre bureau. Les outils se trouvent dans `~/
 
 ## Ce qui a changé
 
-Voir [CHANGELOG.md](CHANGELOG.md).
+Voir [CHANGELOG.md](CHANGELOG.md). Dans l'app : **Paramètres → Proposer une idée ou signaler un bug** (ouvre cette page ; l'app elle-même n'envoie rien).
 
 ## Licence
 

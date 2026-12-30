@@ -44,10 +44,19 @@ function timeline(project, opt) {
     // the crop: shares of the source cut off each side. What is left is what gets fitted into the frame.
     const cl = Math.max(0, num(c.cl, 0)), cr = Math.max(0, num(c.cr, 0)), ct = Math.max(0, num(c.ct, 0)), cb = Math.max(0, num(c.cb, 0));
     if ((cl > 0.0005 || cr > 0.0005 || ct > 0.0005 || cb > 0.0005) && cl + cr < 0.99 && ct + cb < 0.99)
-      pre.push(`crop=w='iw*${(1 - cl - cr).toFixed(5)}':h='ih*${(1 - ct - cb).toFixed(5)}':x='iw*${cl.toFixed(5)}':y='ih*${ct.toFixed(5)}'`);
+      {
+      let cx = cl.toFixed(5), cy = ct.toFixed(5), ex = "";
+      if (c.cm) {          // the kept part moves across the clip, from cl/ct to cl2/ct2 (the same rule as cropAt in the page); a backwards clip is turned round later, so its clock runs down here
+        const D = Math.max(0.04, num(c.dur, 0)), a = Math.min(1, Math.max(0, num(c.cmA, 0))), b = Math.min(1, Math.max(0, num(c.cmB, 1))), clock = c.rev && c.kind === "video" ? `(${f3(dur)}-t)` : "t";
+        const q = `(${a.toFixed(5)}+(${(b - a).toFixed(5)})*min(1\\,max(0\\,${clock}/${f3(D)})))`, e = c.cease === "linear" ? q : `(${q}*${q}*(3-2*${q}))`;
+        const l2 = Math.min(cl + cr, Math.max(0, num(c.cl2, cl))), t2 = Math.min(ct + cb, Math.max(0, num(c.ct2, ct)));
+        cx = `(${cl.toFixed(5)}+(${(l2 - cl).toFixed(5)})*${e})`; cy = `(${ct.toFixed(5)}+(${(t2 - ct).toFixed(5)})*${e})`; ex = ":exact=1";
+      }
+      pre.push(`crop=w='iw*${(1 - cl - cr).toFixed(5)}':h='ih*${(1 - ct - cb).toFixed(5)}':x='iw*${cx}':y='ih*${cy}'${ex}`);
+      }
     if (c.flipH) pre.push("hflip");
     if (c.flipV) pre.push("vflip");
-    if (c.rev && c.kind === "video") pre.push("reverse", "setpts=PTS-STARTPTS");          // backwards (the whole clip is held in memory while it is turned round)
+    if (c.rev && c.kind === "video") pre.push(`trim=duration=${f3(dur)}`, "reverse", "setpts=PTS-STARTPTS");      // trimmed first: the file is read a little past the clip's end, and backwards that extra would come first          // backwards (the whole clip is held in memory while it is turned round)
     const op = Math.min(1, Math.max(0, num(c.opacity, 1)));
     // the transition into this clip (c.xt): a dissolve fades it in over the clip before; "black" brings it up from black in the
     // first half of the time (the clip before fades out over c.xbo seconds); a slide brings the whole picture in from a side

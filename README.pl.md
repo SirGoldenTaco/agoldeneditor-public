@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Ta strona została przetłumaczona maszynowo i może zawierać błędy. Wersją odniesienia jest strona po angielsku: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Edytor wideo z osią czasu i kolejką eksportu. Dla Windows i Linux.
 - **Najpierw wideo:** na komputerze wideo wypełnia okno od krawędzi do krawędzi, a jego przyciski są na nim, Twoje media to jedna taśma filmowa pod nim (z polem wyszukiwania), a następnie oś czasu; ustawienia klipu (lub projektu) otwierają się nad wideo. Wąskie okno zachowuje ułożenie w pionie.
 - **Edytuj:** dodawaj wideo, obrazy i dźwięk (lub upuszczaj je), umieszczaj je na wierszach w osi czasu, dziel, przycinaj, przesuń, rozmywaj, zmieniaj rozmiar, pozycję, kolor i prędkość klipu, dodawaj tytuły i kolorowe tła, nagrywaj lektor, a także Cofnij / Ponów wszystko. Projekty są zapisywane jako pliki `.agedit` w wybranym przez Ciebie miejscu.
 - **Przejścia i efekty:** Rozpuszczanie, Zanikanie do czerni, Wjazd z prawej lub z lewej; **Rozmycie obszaru** (twarz, imię, tablica rejestracyjna), **Ekran zielony** oraz **Wstecz** dla krótkich klipów. Podgląd i eksport działają tak samo.
+- **Kadruj** (obok Podziel lub **R**): narysuj część obrazu, która ma zostać, albo wybierz kształt. Ta część może też przesuwać się w trakcie klipu, od miejsca początkowego do końcowego, aby podążać za kimś.
+- **Kilka projektów naraz**, każdy we własnej karcie na górnym pasku (**Ctrl+T** otwiera nową, do dwunastu), z własnym cofaniem i podglądem. Wszystkie eksporty mają jedną wspólną kolejkę.
 - **Dźwięk:** głośność może zmieniać się w ciągu klipu; **Pod innym dźwiękiem** obniża głośność klipu dźwiękowego o 6, 12 lub 18 dB, gdy inny wiersz ma dźwięk; **Usuwanie cisz** pokazuje, co zostanie usunięte (na czerwono), z trzema ustawieniami do wypróbowania, zanim cokolwiek się zmieni.
 - **Eksportuj:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF lub tylko dźwięk (MP3, WAV, FLAC), w wybranym przez Ciebie rozmiarze, liczbie klatek na sekundę i jakości, lub do określonego rozmiaru pliku. **Predefinicje** (YouTube 1080p i 4K, Discord 10 MB, Mały plik, GIF, Tylko dźwięk, Master oraz własne), klatka z Twojego wideo i orientacyjny rozmiar pliku. Eksporty trafiają do kolejki i są przetwarzane na Twoim komputerze przez **ffmpeg** (patrz niżej: aplikacja pomaga Ci je uzyskać; używa enkodera wideo z karty graficznej, jeśli jest dostępny). Oś czasu z zbyt wieloma klipami na jeden eksport: aplikacja sugeruje eksport w częściach za pomocą In i Out.
 - **✨ Opisz montaż** (opcjonalnie, domyślnie wyłączony: Ustawienia → AI/Internet zaczyna się od Wyłączone): napisz, czego chcesz („przetnij od 0:10 do 0:15”, „wycisz muzykę na końcu”), a wybrany przez Ciebie AI wykona edycje; jedno Cofnij cofa je wszystkie. Wysyłany jest tylko układ osi czasu (nazwy klipów, zwykle nazwy plików, czasy i ustawienia), nigdy Twoje wideo ani dźwięk. Wybierasz, kto odpowiada: **Claude** (Twoje własne klucze, `api.anthropic.com`), **OpenRouter** (Twoje własne klucze, `openrouter.ai`; darmowe modele są uruchamiane przez dostawców, którzy mogą przechowywać wysyłane dane, a karta to wskazuje), **Inna usługa** (dowolny adres i klucz zgodny z OpenAI, które wpiszesz) lub **Na tym PC** (Ollama na `127.0.0.1:11434`: nic nie opuszcza Twojego komputera). Zaznacz kilka, a każdy ✨ zapyta, który z nich odpowiada tym razem.
@@ -38,6 +42,7 @@ Aplikacja otwiera się w języku urządzenia, jeśli go obsługuje, w przeciwnym
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Edytuj"></a><br><b>Edytuj</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Ustawienia (WSZYSTKO WYŁĄCZONE)"></a><br><b>Ustawienia (WSZYSTKO WYŁĄCZONE)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Kadruj"></a><br><b>Kadruj</b></td></tr>
 </table>
 
 <sub>Zrzuty ekranu przedstawiają interfejs aplikacji stworzony na podstawie tego kodu (mała etykieta *Web* obok nazwy wskazuje tryb podglądu, w którym zostały wykonane). Podane ścieżki są przykładowe (`C:\Users\You\…`).</sub>
@@ -187,7 +192,7 @@ za pomocą aplikacji do zarządzania kluczami pulpitu. Narzędzia znajdują się
 
 ## Co się zmieniło
 
-Zobacz [CHANGELOG.md](CHANGELOG.md).
+Zobacz [CHANGELOG.md](CHANGELOG.md). W aplikacji: **Ustawienia → Zaproponuj pomysł lub zgłoś błąd** (otwiera tę stronę; sama aplikacja niczego nie wysyła).
 
 ## Licencja
 

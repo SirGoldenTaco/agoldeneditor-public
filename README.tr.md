@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Bu sayfa makine çevirisidir ve hatalar içerebilir. Esas alınan sayfa İngilizce olandır: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Zaman çizelgesi ve dışa aktarma kuyruğu olan bir video editörü. Windows ve
 - **Önce video:** bir bilgisayarda, video kenardan kenara uzanır ve düğmeleri üzerinde yer alır; medya dosyalarınız onun altında tek bir film şeridi gibidir (bir arama kutusuyla), ardından zaman çizelgesi gelir; bir kliğin (veya projenin) ayarları videonun üzerine açılır. Dar bir pencere, yığılmış sayfa düzenini korur.
 - **Düzenle:** videolar, resimler ve sesler ekleyin (veya sürükleyip bırakın), onları zaman çizelgesinde satırlara yerleştirin, bölün, kırpın, taşıyın, soluklaştırın, bir kliğin boyutunu, konumunu, rengini ve hızını değiştirin, başlıklar ve renkli arka planlar ekleyin, seslendirme kaydedin ve her şeyi Geri Al / Yeniden Yap yapın. Projeler, seçtiğiniz herhangi bir yere `.agedit` dosyaları olarak kaydedilir.
 - **Geçişler ve efektler:** Dissolve, Dip to black, sağdan veya soldan kaydırma; **Bir alanı bulanıklaştır** (bir yüz, bir isim, bir plaka), **Yeşil ekran** ve kısa klipler için **Tersine**. Önizleme ve dışa aktarma aynı şeyi yapar.
+- **Kırp** (Böl'ün yanında veya **R**): resmin kalacak bölümünü çizin ya da bir şekil seçin. Bu bölüm birini takip etmek için klip boyunca bir başlangıç yerinden bir bitiş yerine de hareket edebilir.
+- **Aynı anda birden çok proje**, her biri üst çubukta kendi sekmesinde (**Ctrl+T** yeni sekme açar, en fazla on iki), kendi geri alması ve önizlemesiyle. Tüm dışa aktarmalar tek bir sırayı paylaşır.
 - **Ses:** ses seviyesi bir klip boyunca değişebilir; **Diğer sesin altında**, başka bir satırda ses varken bir ses kliğini 6, 12 veya 18 dB düşürür; **Sessizlikleri kaldır**, herhangi bir değişiklik yapılmadan önce neyin gideceğini (kırmızıyla) gösterir ve denemek için üç ayar sunar.
 - **Dışa Aktar:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF veya sadece ses (MP3, WAV, FLAC), seçtiğiniz boyutta, kare hızında ve kalitede veya bir dosya boyutuna kadar indirgenmiş. **Hazır ayarlar** (YouTube 1080p ve 4K, Discord 10 MB, Küçük dosya, GIF, Sadece ses, Ana ve kendi ayarlarınız), videonuzun bir karesi ve dosyanın yaklaşık ne kadar büyük olacağı. Dışa aktarmalar bir kuyruğa girer ve bilgisayarınızda **ffmpeg** tarafından oluşturulur (aşağıya bakın: uygulama bunu almanızda size yardımcı olur; varsa grafik kartınızın video kodlayıcısını kullanır). Tek bir dışa aktarım için çok fazla klip içeren bir zaman çizelgesi: uygulama, In ve Out kullanarak parça parça dışa aktarmanızı söyler.
 - **✨ Bir düzenlemeyi açıkla** (isteğe bağlı, kapalı: Ayarlar → AI/Internet başlangıçta Kapalıdır): ne istediğinizi yazın ("0:10'dan 0:15'e kes", "sonda müziği soluklaştır") ve seçtiğiniz yapay zeka düzenlemeleri yapar; tek bir Geri Al hepsini geri alır. Yalnızca zaman çizelgesinin düzeni gönderilir (klip adları, genellikle dosya adları, zamanlar ve ayarlar), asla video veya sesiniz değil. Kimin yanıt vereceği sizin seçiminizdir: **Claude** (kendi anahtarınız, `api.anthropic.com`), **OpenRouter** (kendi anahtarınız, `openrouter.ai`; ücretsiz modeller, gönderdiklerinizi saklayabilecek sağlayıcılar tarafından çalıştırılır ve kartta bu belirtilir), **Diğer hizmet** (girdiğiniz herhangi bir OpenAI uyumlu adres ve anahtar) veya **Bu PC'de** (Ollama `127.0.0.1:11434` adresinde: hiçbir şey bilgisayarınızdan çıkmaz). Birkaçını işaretleyin ve her ✨ bu sefer hangisinin yanıt vereceğini sorar.
@@ -38,6 +42,7 @@ Uygulama, cihazınızın diline sahipse bu dilde, aksi takdirde İngilizce olara
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Düzenle"></a><br><b>Düzenle</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Ayarlar (hepsi kapalı)"></a><br><b>Ayarlar (hepsi kapalı)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Kırp"></a><br><b>Kırp</b></td></tr>
 </table>
 
 <sub>Ekran görüntüleri, bu kodla oluşturulan uygulamanın kendi arayüzüdür (isminin yanındaki küçük *Web* etiketi, görüntülerin alındığı önizleme modudur). Gösterilen yollar uydurmadır (`C:\Users\You\…`).</sub>
@@ -136,7 +141,7 @@ Her soru ve mesaj, kendi görünümüne sahip olan uygulamanın kendi açılır 
   ```
 
 - **SHA-256 and VirusTotal:** her sürüm, her dosyanın SHA-256 değerini listeler ve VirusTotal taramasına (yaklaşık 70 antivirüs motoru) bağlantı verir.
-- **No log server:** uygulamanın log veya rapor göndermek için bir adresi yoktur. Kendi hata listesi bu bilgisayarda kalır (Ayarlar → Logs).
+- **Log sunucusu yok:** uygulamanın log veya rapor göndermek için bir adresi yoktur. Kendi hata listesi bu bilgisayarda kalır (Ayarlar → Logs).
 - **Build it yourself:** repoyu fork'la ve *Build apps* iş akışını çalıştır veya kendi bilgisayarında (Node.js 22):
 
   ```
@@ -169,7 +174,7 @@ kaldırana kadar orada kalır. Araçlar `~/.local/share/aGolden tools` konumunda
 
 ## Neler değişti
 
-[CHANGELOG.md](CHANGELOG.md)'ye bakın.
+[CHANGELOG.md](CHANGELOG.md)'ye bakın. Uygulamada: **Ayarlar → Fikir öner veya hata bildir** (bu sayfayı açar; uygulamanın kendisi hiçbir şey göndermez).
 
 ## Lisans
 

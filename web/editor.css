@@ -49,6 +49,8 @@ body.resizing *{cursor:inherit!important}
 
 /* monitor */
 #mon{background:#0b0c0f}
+/* the monitor is black in every theme: in Light what lies on it keeps the dark look's text and lines (it couldn't be read) */
+html[data-agtheme=light] #mon{color:#eceef2;--text:#eceef2;--fg:#eceef2;--dim:#9aa1ad;--muted:#9aa1ad;--line:#3a3f48;--card:#16181c;--card2:#1c1f25;--panel:#16181c;--panel2:#1c1f25;--well:#0d0f12;--gold:#e3b341;--gold-ink:#1b1503}
 .screen{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px;background:#000}
 #view{max-width:100%;max-height:100%;background:#000;outline:1px solid #23262d}
 .transport{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;flex:none;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--card)}
@@ -59,8 +61,12 @@ body.resizing *{cursor:inherit!important}
 .tc{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--dim);margin-left:8px}
 
 .cropov{position:absolute;inset:0;background:#06070a;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
+.cropov.full{position:fixed;z-index:2147483050}          /* over the hub bar, under the pop-ups */
 .cropov canvas{cursor:crosshair;touch-action:none;outline:1px solid #23262d}
+/* while cropping, the clip's settings, its button and the play buttons are out of the way (they covered Done and Cancel) */
+@container (min-width:861px){body.cropping.insp-open #insp,body.cropping #inspBtn{display:none}}body.cropping .transport{visibility:hidden}
 .cropbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;flex:none}
+.cropmv{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.cropmv[hidden]{display:none}.cropmv button.on{border-color:var(--gold);color:var(--gold);background:rgba(227,179,65,.12)}
 .cropbar select{width:auto;padding:6px 8px;border-radius:8px;font-size:13px}
 .cropinfo{font-size:13px;color:var(--dim)}
 .cropov .croploupe{position:absolute;width:200px;height:200px;border:2px solid var(--gold);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.7);pointer-events:none;z-index:8;image-rendering:pixelated;cursor:default}
@@ -84,7 +90,8 @@ body.resizing *{cursor:inherit!important}
 
 /* timeline */
 #tl{flex:0 0 var(--tlh,42%);min-height:120px}
-.tools .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.ph.tools{gap:4px}
+.tools .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .tools button.on{border-color:var(--gold);color:var(--gold);background:rgba(227,179,65,.12)}
 .tlwrap{flex:1;min-height:0;display:flex;overflow:hidden}
 .heads{flex:none;width:184px;border-right:1px solid var(--line);padding-top:26px;overflow:hidden}
@@ -214,3 +221,21 @@ html.eP .pvol{flex-wrap:wrap;margin-left:0;max-width:100%}html.eP .pvol input{fl
 html.eN .hd{height:80px;flex-wrap:wrap;align-content:center;row-gap:2px}html.eN .lane{height:80px}
 html.eN .mi .th{width:44px;height:28px}html.eN #aiBar{flex-wrap:wrap}html.eN #aiWant{flex:1 1 100%!important}html.eN .heads{width:84px}html.eN .keys{grid-template-columns:minmax(0,1fr)}html.eN .keys>span{overflow-wrap:anywhere;margin-bottom:4px}
 @container (max-width:860px){html.eT .top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}html.eT #mon{grid-column:1/-1;height:auto;max-height:none}html.eT #mon .screen{flex:none;aspect-ratio:16/9;max-height:46vh}html.eT #bin,html.eT #insp{max-height:320px}}
+
+/* the projects open side by side (tabs.js): in the top bar, or on lines of their own when there's no room there */
+#edTabs{display:flex;gap:5px;align-items:center;min-width:0;flex:0 1 auto;margin-left:6px;font:600 13.5px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:0;color:var(--text)}
+#edTabs.own{flex-wrap:wrap;margin:0 0 10px;flex:none}
+#edTabs.measure{position:absolute;visibility:hidden;width:max-content;max-width:none!important}
+.ptab{display:flex;align-items:center;min-width:0;max-width:210px;flex:0 1 auto;height:33px;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--dim)}
+#edTabs:is(.own,.measure) .ptab{flex:none}
+.ptab.on{border-color:var(--gold);color:var(--text)}
+.ptab:hover{color:var(--text)}
+.ptab .n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 10px 8px 12px;cursor:pointer;border-radius:8px}
+.ptab .n:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.ptab .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:4px}
+.ptab .x{flex:none;background:none;border:0;color:inherit;font-size:16px;line-height:1;padding:6px 10px 7px 6px;margin:0;border-radius:8px;cursor:pointer}
+.ptab .x:hover{color:var(--gold)}
+#edTabs .plus{flex:none;width:33px;height:33px;padding:0;margin:0;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font-size:17px;line-height:1;cursor:pointer}
+#edTabs .plus:hover{border-color:var(--gold)}
+.pname[hidden]{display:none}
+#dNames{overflow:hidden;text-overflow:ellipsis;min-width:0}

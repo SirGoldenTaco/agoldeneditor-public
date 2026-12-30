@@ -7,12 +7,12 @@ const { ipcMain, dialog, shell, protocol } = require("electron");
 const fs = require("fs"), path = require("path"), os = require("os"), crypto = require("crypto");
 const { spawn } = require("child_process");
 const { Readable } = require("stream");
-const R = require("./render");
+const R = require("./render"), TABS = require("./tabs");
 
 let app, getWin, NAME;
 const media = new Map();          // id -> { path, name, size, info }
 const byPath = new Map();         // path -> id
-const tell = (ch, ...a) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...a); };
+const tell = TABS.tell;          // every tab hears about the queue and the preview copies
 const notes = []; const log = (l) => { notes.push(String(l).slice(0, 400)); if (notes.length > 60) notes.shift(); };   // handed to the page (kept on this device)
 
 /* ---- ffmpeg ---- */
@@ -138,7 +138,8 @@ const outFolder = () => outDir || docsDefault(NAME, path.join(app.getPath("video
 function freeName(dir, base, ext) { base = String(base || "export").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "export"; let p = path.join(dir, base + "." + ext), i = 2; while (fs.existsSync(p)) p = path.join(dir, `${base} (${i++}).${ext}`); return p; }
 const jpub = (j) => ({ id: j.id, name: j.name, kind: j.kind, status: j.status, pct: j.pct, speed: j.speed, eta: j.eta, error: j.error, out: j.out ? path.basename(j.out) : "", format: j.formatName, used: j.used, size: j.size || 0, took: j.took || 0 });
 const qstate = () => ({ jobs: jobs.map(jpub), running: !!running, folder: outFolder(), log: notes.splice(0) });
-const push = () => tell("ed-queue", qstate());
+// one queue for the whole app: every tab shows it; what was noted goes along once, to one of them
+const push = () => { const s = qstate(), l = TABS.all(); l.forEach((t, i) => { if (!t.wc.isDestroyed()) t.wc.send("ed-queue", i ? Object.assign({}, s, { log: [] }) : s); }); };
 
 /* (12-17) Windows refuses a command line over 32,767 characters, and a very long timeline's filter graph alone can pass
    that: when the command would be long, the graph is written to a file in the job's temp folder and ffmpeg reads it there */
@@ -211,19 +212,24 @@ async function startNext() {
 }
 
 /* ---- closing with unsaved changes ---- */
-let dirty = false, closing = false, asking = false;
+let closing = false, asking = false;
 exports.guard = function (win) {
+  // the tabs with changes are asked about one after the other, each shown while its question is up; Cancel stops the closing
+  const ask = async (t) => {
+    TABS.go(t); const many = TABS.all().length > 1;
+    const x = await require("./agdialog").box(win, { type: "question", title: NAME, message: many ? "“" + (t.now.name || "Untitled") + "” has changes that aren't saved." : "This project has changes that aren't saved.", detail: "Save: writes the project file.\nSave as draft: keeps it for next time without touching the project file.", buttons: ["Save", "Save as draft", "Don't save", "Cancel"], defaultId: 0, cancelId: 3, noLink: true });
+    if (x.response === 3 || t.wc.isDestroyed()) return false;
+    const said = new Promise((done) => { t.said = done; }); t.wc.send("ed-save-and-close", ["save", "draft", "drop"][x.response]);       // the page saves, then says "ed-closed"
+    return said;
+  };
   win.on("close", (e) => {
-    if (closing || !dirty || !win.isVisible()) return;
+    if (closing || !win.isVisible() || !TABS.all().some((t) => t.now.dirty)) { if (!e.defaultPrevented) TABS.shut(); return; }
     e.preventDefault();
     if (asking) return; asking = true;      // the app's own pop-up answers later (the window stays until then)
-    require("./agdialog").box(win, { type: "question", title: NAME, message: "This project has changes that aren't saved.", detail: "Save: writes the project file.\nSave as draft: keeps it for next time without touching the project file.", buttons: ["Save", "Save as draft", "Don't save", "Cancel"], defaultId: 0, cancelId: 3, noLink: true }).then((x) => { asking = false; const pick = x.response;
-      if (pick === 3) return;
-      if (pick === 2) { closing = true; win.close(); return; }
-      tell("ed-save-and-close", pick === 0 ? "save" : "draft");       // the page saves, then says "ed-closed"
-    });
+    (async () => { for (const t of TABS.all()) if (t.now.dirty && !(await ask(t))) return false; return true; })().catch((x) => { log("closing: " + x.message); return false; }).then((ok) => { asking = false; if (ok) { closing = true; win.close(); } });
   });
 };
+exports.keepsRecent = () => keepRecent;
 
 exports.start = function (o) {
   app = o.app; getWin = o.getWin; NAME = o.name;
@@ -277,24 +283,22 @@ exports.start = function (o) {
   h("ed-encoders", async () => { const e = await findEncoders(); return { ok: e.ok, error: e.error || "", gpu: e.gpu || [], have: Object.keys(e.have).filter((n) => /^(libx264|libx265|libsvtav1|libaom-av1|libvpx-vp9|prores_ks|libmp3lame|libopus|flac|aac|gif)$|_(nvenc|amf|qsv)$/.test(n)), formats: R.FORMATS }; });
 
   // projects
-  h("ed-project-save", async (json, file, saveAs) => {
+  const ht = (ch, fn) => ipcMain.handle(ch, async (e, ...a) => { const t = TABS.of(e.sender); if (!t) return { ok: false, error: "not ready" }; try { return await fn(t, ...a); } catch (x) { return { ok: false, error: String(x.message || x) }; } });          // these know which tab asks
+  ht("ed-project-save", async (t, json, file, saveAs) => {
     let p = typeof file === "string" && file && !saveAs ? file : "";
     if (!p) { const r = await dialog.showSaveDialog(getWin(), { title: "Save the project", defaultPath: file || path.join(app.getPath("documents"), "Untitled.agedit"), filters: [{ name: "aGoldenEditor project", extensions: ["agedit"] }] }); if (r.canceled || !r.filePath) return { ok: false, cancelled: true }; p = r.filePath; }
     if (!/\.agedit$/i.test(p)) p += ".agedit";
+    if (TABS.withFile(p, t)) return { ok: false, error: path.basename(p) + " is open in another tab. Pick another name." };
     fs.writeFileSync(p, String(json)); remember(p); return { ok: true, path: p, name: path.basename(p) };
   });
-  h("ed-project-open", async (file) => {
+  ht("ed-project-open", async (t, file) => {
     let p = typeof file === "string" && file ? file : "";
     if (!p) { const r = await dialog.showOpenDialog(getWin(), { title: "Open a project", properties: ["openFile"], filters: [{ name: "aGoldenEditor project", extensions: ["agedit"] }] }); if (r.canceled) return { ok: false, cancelled: true }; p = r.filePaths[0]; }
     if (!/\.agedit$/i.test(p)) return { ok: false, error: "That isn't an aGoldenEditor project." };
+    const at = TABS.withFile(p, t); if (at) { TABS.go(at); return { ok: false, there: true, name: path.basename(p) }; }          // open already: that tab comes to the front
     const json = fs.readFileSync(p, "utf8"); remember(p); return { ok: true, path: p, name: path.basename(p), json };
   });
-  const draft = () => path.join(app.getPath("userData"), "draft.agedit");
-  h("ed-draft-save", (json) => { fs.writeFileSync(draft(), String(json)); return { ok: true }; });
-  h("ed-draft-load", () => (fs.existsSync(draft()) ? { ok: true, json: fs.readFileSync(draft(), "utf8") } : { ok: false }));
-  h("ed-draft-clear", () => { try { fs.unlinkSync(draft()); } catch {} return { ok: true }; });
-  h("ed-dirty", (v) => { dirty = !!v; return true; });
-  h("ed-closed", () => { closing = true; const w = getWin(); if (w) w.close(); return true; });
+  ht("ed-closed", (t, ok) => { if (t.said) t.said(!!ok); t.said = null; return true; });          // the drafts are in tabs.js
 
   // the encoder queue
   h("ed-queue-add", (j) => {

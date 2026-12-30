@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
+
 # aGoldenEditor
 
 A video editor with a timeline, and an export queue. For Windows and Linux.
@@ -10,6 +12,10 @@ A video editor with a timeline, and an export queue. For Windows and Linux.
   and Undo / Redo everything. Projects are saved as `.agedit` files wherever you choose.
 - **Transitions and effects:** Dissolve, Dip to black, Slide in from the right or the left; **Blur an area** (a face, a
   name, a number plate), **Green screen**, and **Backwards** for short clips. The preview and the export do the same thing.
+- **Crop** (next to Split, or **R**): draw the part of the picture to keep, or pick a shape. The kept part can also move
+  across the clip, from a start spot to an end spot, to follow someone.
+- **Several projects at once**, each in its own tab in the top bar (**Ctrl+T** opens one, up to twelve), with its own
+  Undo and preview. All exports share one queue.
 - **Sound:** the volume can change across a clip; **Under other sound** lowers a sound clip by 6, 12 or 18 dB while
   another row has sound; **Remove silences** shows what would go (in red), with three settings to try, before anything changes.
 - **Export:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF, or sound only (MP3, WAV, FLAC), at the size, frame
@@ -50,6 +56,7 @@ time: a menu you can fold, with a search box, each language written in its own n
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Edit"></a><br><b>Edit</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Settings (everything off)"></a><br><b>Settings (everything off)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Crop"></a><br><b>Crop</b></td></tr>
 </table>
 
 <sub>The screenshots are the app's own interface made from this code (the small *Web* label next to its name is the preview mode they were taken in). Paths shown are made up (`C:\Users\You\…`).</sub>
@@ -205,7 +212,7 @@ it with your desktop's keyring app. Tools are in `~/.local/share/aGolden tools`.
 
 ## What changed
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md). In the app: **Settings → Suggest or report a bug** (it opens this page; the app itself sends nothing).
 
 ## Licence
 

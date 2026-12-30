@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Esta página se tradujo automáticamente y puede contener errores. La página en inglés es la referencia: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Un editor de vídeo con una línea de tiempo y una cola de exportación. Para Wi
 - **El video primero:** en una computadora, el video ocupa todo el ancho con sus botones superpuestos, tus medios son una tira de película debajo (con un cuadro de búsqueda), y luego la línea de tiempo; los ajustes de un clip (o del proyecto) se abren sobre el video. Una ventana estrecha mantiene la página apilada.
 - **Editar:** agrega videos, imágenes y sonido (o suéltalos), colócalos en filas en la línea de tiempo, divide, recorta, mueve, aplica fundidos, cambia el tamaño, la posición, el color y la velocidad de un clip, agrega títulos y fondos de color, graba una voz en off y usa Deshacer / Rehacer para todo. Los proyectos se guardan como archivos `.agedit` donde elijas.
 - **Transiciones y efectos:** Disolver, Fundido a negro, Deslizar desde la derecha o la izquierda; **Desenfocar un área** (un rostro, un nombre, una placa), **Pantalla verde** y **Reverso** para clips cortos. La vista previa y la exportación hacen lo mismo.
+- **Recortar** (junto a Dividir, o **R**): dibuja la parte de la imagen que quieres conservar o elige una forma. Esa parte también puede moverse durante el clip, de un punto inicial a uno final, para seguir a alguien.
+- **Varios proyectos a la vez**, cada uno en su propia pestaña en la barra superior (**Ctrl+T** abre una, hasta doce), con su propio Deshacer y su vista previa. Todas las exportaciones comparten una cola.
 - **Sonido:** el volumen puede cambiar a lo largo de un clip; **Bajo otro sonido** reduce un clip de sonido en 6, 12 o 18 dB mientras otra fila tiene sonido; **Eliminar silencios** muestra lo que se iría (en rojo), con tres ajustes para probar, antes de que cambie nada.
 - **Exportar:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF, o solo sonido (MP3, WAV, FLAC), con el tamaño, la tasa de cuadros y la calidad que elijas, o hasta un tamaño de archivo determinado. **Preajustes** (YouTube 1080p y 4K, Discord 10 MB, Archivo pequeño, GIF, Solo sonido, Maestra, y los tuyos), un cuadro de tu video y aproximadamente qué tan grande será el archivo. Las exportaciones van a una cola y se procesan en tu computadora con **ffmpeg** (ver abajo: la aplicación te ayuda a obtenerlo; usa el codificador de video de tu tarjeta gráfica cuando hay uno). Una línea de tiempo con demasiados clips para una sola exportación: la aplicación indica exportarla por partes con In y Out.
 - **✨ Describir una edición** (opcional, desactivado: Ajustes → AI/Internet empieza en Off): escribe lo que quieres ("cortar de 0:10 a 0:15", "fundir la música al final") y la IA que elegiste realiza las ediciones; un solo Deshacer las revierte todas. Solo se envía el diseño de la línea de tiempo (nombres de clips, generalmente nombres de archivo, tiempos y ajustes), nunca tu video o sonido. Tú eliges quién responde: **Claude** (tu propia clave, `api.anthropic.com`), **OpenRouter** (tu propia clave, `openrouter.ai`; los modelos gratuitos son ejecutados por proveedores que pueden retener lo que envías, y la tarjeta lo indica), **Otro servicio** (cualquier dirección y clave compatibles con OpenAI que escribas) o **En esta PC** (Ollama en `127.0.0.1:11434`: nada sale de tu computadora). Marca varias y cada ✨ pregunta cuál responde esta vez.
@@ -38,6 +42,7 @@ La app se abre en el idioma de tu dispositivo si lo tiene, en inglés en caso co
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Editar"></a><br><b>Editar</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Ajustes (todo desactivado)"></a><br><b>Ajustes (todo desactivado)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Recortar"></a><br><b>Recortar</b></td></tr>
 </table>
 
 <sub>Las capturas de pantalla son la propia interfaz de la aplicación creada a partir de este código (la pequeña etiqueta *Web* junto a su nombre es el modo de vista previa en el que se tomaron). Las rutas mostradas son ficticias (`C:\Users\You\…`).</sub>
@@ -161,7 +166,7 @@ La pregunta **Salir …?** (que se muestra cuando **Preguntar antes de salir** e
   ```
 
 - **SHA-256 and VirusTotal:** cada versión lista el SHA-256 de cada archivo y enlaza su escaneo en VirusTotal (aproximadamente 70 motores antivirus).
-- **No log server:** la aplicación no tiene ninguna dirección a la que enviar registros o informes. Su propia lista de errores permanece en este equipo (Ajustes → Logs).
+- **Sin servidor de registros:** la aplicación no tiene ninguna dirección a la que enviar registros o informes. Su propia lista de errores permanece en este equipo (Ajustes → Logs).
 - **Build it yourself:** haz un fork del repositorio y ejecuta el flujo de trabajo *Build apps*, o en tu PC (Node.js 22):
 
   ```
@@ -196,7 +201,7 @@ con la aplicación de anillo de claves de tu escritorio. Las Herramientas están
 
 ## Qué ha cambiado
 
-Ver [CHANGELOG.md](CHANGELOG.md).
+Ver [CHANGELOG.md](CHANGELOG.md). En la app: **Ajustes → Proponer una idea o informar de un error** (abre esta página; la app no envía nada).
 
 ## Licencia
 

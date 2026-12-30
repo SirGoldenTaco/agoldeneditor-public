@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > 本頁面為機器翻譯，可能有錯誤。以英文頁面為準：[README.md](README.md)
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@
 - **影片優先：** 在電腦上，影片會佔滿整個畫面，按鈕疊在影片上方，您的媒體檔案以一條膠片帶的形式顯示在下方（附有搜尋框），接著是時間軸；片段（或專案）的設定會開啟在影片上方。若視窗較窄，則維持堆疊式頁面佈局。
 - **編輯：** 新增影片、圖片和音訊（或直接拖曳放入），將它們放置在時間軸的軌道上，進行分割、修剪、移動、淡入淡出、調整片段的尺寸、位置、顏色和速度，新增標題和彩色背景，錄製旁白，並可對所有操作進行復原 / 重做。專案會儲存為 `.agedit` 檔案，位置由您決定。
 - **轉場與特效：** 溶解、黑場過渡、從右側或左側滑入；**模糊區域**（如臉部、姓名、車牌號碼）、**綠幕**，以及短片段的**倒放**。預覽與匯出的效果相同。
+- **裁切**（在「分割」旁邊，或按 **R**）：畫出畫面中要保留的部分，或選擇一個形狀。保留的部分還可以在片段中從起點移動到終點，以跟隨某人。
+- **同時開啟多個專案**：每個專案在頂端列中都有自己的分頁（**Ctrl+T** 新增，最多十二個），復原和預覽各自獨立。所有匯出共用一個佇列。
 - **音訊：** 音量可隨片段變化；**低於其他音訊** 會在另一軌道有聲音時，將該音訊片段的音量降低 6、12 或 18 dB；**移除靜音** 會先顯示哪些部分會被移除（以紅色標示），並提供三種設定供您嘗試，之後才會實際變更。
 - **匯出：** MP4 (H.264, H.265, AV1)、MKV、WebM、MOV (ProRes)、GIF，或僅音訊 (MP3, WAV, FLAC)，可選擇您指定的尺寸、幀率和品質，或縮減至特定檔案大小。**預設值**（YouTube 1080p 和 4K、Discord 10 MB、小檔案、GIF、僅音訊、主檔，以及您自訂的），並顯示您影片的一幀畫面及預估檔案大小。匯出任務會進入佇列，並由您的電腦透過 **ffmpeg** 處理（見下文：應用程式會協助您取得 ffmpeg；若有圖形卡，會使用其影片編碼器）。若時間軸上的片段過多，無法一次匯出：應用程式會建議您使用 In 和 Out 分段匯出。
 - **✨ 描述編輯**（選填，預設關閉：設定 → AI/網路 預設為關閉）：輸入您想要的內容（例如「剪輯 0:10 到 0:15」、「結尾音樂淡出」），您選擇的 AI 會執行這些編輯；只需一次復原即可撤銷所有變更。僅傳送時間軸的佈局資訊（片段名稱，通常是檔案名稱、時間和設定），絕不傳送您的影片或音訊。由誰回應由您決定：**Claude**（使用您自己的金鑰，`api.anthropic.com`）、**OpenRouter**（使用您自己的金鑰，`openrouter.ai`；免費模型由可能保留您發送內容的供應商運行，卡片上會如此說明）、**其他服務**（您輸入的任何 OpenAI 相容位址和金鑰）或**本機**（Ollama 位於 `127.0.0.1:11434`：任何資料都不會離開您的電腦）。勾選多個選項後，每次點擊 ✨ 都會詢問本次由哪一個服務回應。
@@ -36,6 +40,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="編輯"></a><br><b>編輯</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="設定 （全部關閉）"></a><br><b>設定 （全部關閉）</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="裁切"></a><br><b>裁切</b></td></tr>
 </table>
 
 <sub>截圖為使用此程式碼建立的應用程式自身介面（名稱旁邊的小型 *Web* 標籤為拍攝時所使用的預覽模式）。顯示的路徑為虛構內容（`C:\Users\You\…`）。</sub>
@@ -172,7 +177,7 @@ updates**（它在 Updates 下有獨立的開關）之外，沒有任何內容�
 
 ## 更新內容
 
-請參閱 [CHANGELOG.md](CHANGELOG.md)。
+請參閱 [CHANGELOG.md](CHANGELOG.md)。在應用程式中：**設定 → 提出建議或回報錯誤**（會開啟此頁面；應用程式本身不傳送任何內容）。
 
 ## 授權
 

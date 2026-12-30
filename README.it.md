@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Questa pagina è stata tradotta automaticamente e può contenere errori. La pagina in inglese è il riferimento: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -13,6 +15,8 @@ Un editor video con una timeline e una coda di esportazione. Per Windows e Linux
   e Annulla / Ripeti tutto. I progetti vengono salvati come file `.agedit` dove scegli tu.
 - **Transizioni ed effetti:** Dissolvenza, Dissolvenza al nero, Scorrimento da destra o da sinistra; **Sfocatura di un'area** (un volto, un
   nome, una targa), **Schermo verde**, e **Retro** per clip brevi. L'anteprima e l'esportazione fanno la stessa cosa.
+- **Ritaglia** (accanto a Dividi, o **R**): disegna la parte dell'immagine da tenere o scegli una forma. Quella parte può anche spostarsi durante la clip, da un punto iniziale a uno finale, per seguire qualcuno.
+- **Più progetti insieme**, ognuno nella sua scheda nella barra in alto (**Ctrl+T** ne apre una, fino a dodici), con il proprio Annulla e la propria anteprima. Tutte le esportazioni condividono una sola coda.
 - **Audio:** il volume può variare lungo un clip; **Sotto altri suoni** abbassa un clip audio di 6, 12 o 18 dB mentre
   un'altra riga ha audio; **Rimuovi silenzi** mostra cosa verrebbe rimosso (in rosso), con tre impostazioni da provare, prima che venga cambiato qualcosa.
 - **Esporta:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF, o solo audio (MP3, WAV, FLAC), alla dimensione, frequenza dei
@@ -50,6 +54,7 @@ L'app si apre nella lingua del tuo dispositivo, se disponibile, altrimenti in in
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Modifica"></a><br><b>Modifica</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Impostazioni (tutto disattivato)"></a><br><b>Impostazioni (tutto disattivato)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Ritaglia"></a><br><b>Ritaglia</b></td></tr>
 </table>
 
 <sub>Le screenshot mostrano l'interfaccia dell'app creata da questo codice (il piccolo etichetta *Web* accanto al suo nome indica la modalità di anteprima in cui sono state scattate). I percorsi mostrati sono inventati (`C:\Users\You\…`).</sub>
@@ -165,7 +170,7 @@ La domanda **Uscire …?** (mostrata quando **Chiedi prima di uscire** è attivo
   ```
 
 - **SHA-256 and VirusTotal:** ogni rilascio elenca lo SHA-256 di ciascun file e collega la sua scansione VirusTotal (circa 70 motori antivirus).
-- **No log server:** l'app non ha un indirizzo a cui inviare log o report. La sua lista di errori rimane su questo computer (Impostazioni → Logs).
+- **Nessun server per i log:** l'app non ha un indirizzo a cui inviare log o report. La sua lista di errori rimane su questo computer (Impostazioni → Logs).
 - **Build it yourself:** forka il repository ed esegui il workflow *Build apps*, oppure sul tuo PC (Node.js 22):
 
   ```
@@ -200,7 +205,7 @@ con l'app keyring del tuo desktop. Gli strumenti sono in `~/.local/share/aGolden
 
 ## Cosa è cambiato
 
-Vedi [CHANGELOG.md](CHANGELOG.md).
+Vedi [CHANGELOG.md](CHANGELOG.md). Nell'app: **Impostazioni → Suggerisci un'idea o segnala un bug** (apre questa pagina; l'app non invia nulla).
 
 ## Licenza
 

@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Esta página foi traduzida automaticamente e pode conter erros. A página em inglês é a referência: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Um editor de vídeo com uma linha do tempo e uma fila de exportação. Para Wind
 - **O vídeo em primeiro lugar:** em um computador, o vídeo ocupa toda a tela com seus botões sobrepostos, suas mídias ficam em uma única faixa de filme abaixo (com uma caixa de pesquisa), e depois a linha do tempo; as configurações de um clipe (ou do projeto) abrem sobre o vídeo. Uma janela estreita mantém a página empilhada.
 - **Editar:** adicione vídeos, imagens e som (ou arraste-os para dentro), coloque-os em linhas na linha do tempo, divida, recorte, mova, aplique fade, altere o tamanho, posição, cor e velocidade de um clipe, adicione títulos e fundos coloridos, grave um narração e use Desfazer / Refazer para tudo. Os projetos são salvos como arquivos `.agedit` onde você escolher.
 - **Transições e efeitos:** Dissolve, Dip to black, Slide in from the right ou Slide in from the left; **Blur an area** (um rosto, um nome, uma placa), **Green screen** e **Backwards** para clipes curtos. A pré-visualização e a exportação fazem a mesma coisa.
+- **Recortar** (ao lado de Dividir, ou **R**): desenhe a parte da imagem que fica ou escolha um formato. Essa parte também pode se mover durante o clipe, de um ponto inicial a um final, para seguir alguém.
+- **Vários projetos ao mesmo tempo**, cada um em sua própria aba na barra superior (**Ctrl+T** abre uma, até doze), com seu próprio Desfazer e sua prévia. Todas as exportações usam uma só fila.
 - **Som:** o volume pode variar ao longo de um clipe; **Under other sound** reduz um clipe de som em 6, 12 ou 18 dB enquanto outra linha tem som; **Remove silences** mostra o que seria removido (em vermelho), com três configurações para testar, antes de qualquer alteração.
 - **Exportar:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF ou apenas som (MP3, WAV, FLAC), no tamanho, taxa de quadros e qualidade que você escolher, ou reduzindo até um tamanho de arquivo específico. **Presets** (YouTube 1080p e 4K, Discord 10 MB, Small file, GIF, Sound only, Master e os seus próprios), um quadro do seu vídeo e uma estimativa de quão grande o arquivo será. As exportações entram em uma fila e são processadas no seu computador pelo **ffmpeg** (veja abaixo: o aplicativo ajuda você a obtê-lo; ele usa o codificador de vídeo da sua placa gráfica quando disponível). Uma linha do tempo com muitos clipes para uma única exportação: o aplicativo indica para exportá-la em partes usando In e Out.
 - **✨ Descrever uma edição** (opcional, desligado: Configurações → AI/Internet começa em Off): escreva o que você quer ("cortar de 0:10 a 0:15", "aplicar fade out na música no final") e a IA que você escolheu faz as edições; um único Desfazer reverte tudo. Apenas o layout da linha do tempo é enviado (nomes dos clipes, geralmente os nomes dos arquivos, tempos e configurações), nunca seu vídeo ou som. Quem responde é sua escolha: **Claude** (sua própria chave, `api.anthropic.com`), **OpenRouter** (sua própria chave, `openrouter.ai`; modelos gratuitos são executados por provedores que podem reter o que você envia, e o cartão informa isso), **Other service** (qualquer endereço e chave compatíveis com OpenAI que você digitar) ou **On this PC** (Ollama em `127.0.0.1:11434`: nada sai do seu computador). Marque vários e cada ✨ perguntará qual deles responderá desta vez.
@@ -38,6 +42,7 @@ O app abre no idioma do seu dispositivo, se disponível, ou em inglês caso cont
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Editar"></a><br><b>Editar</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Configurações (tudo desligado)"></a><br><b>Configurações (tudo desligado)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Recortar"></a><br><b>Recortar</b></td></tr>
 </table>
 
 <sub>As capturas de tela mostram a própria interface do aplicativo, criada a partir deste código (o pequeno rótulo *Web* ao lado do nome é o modo de pré-visualização em que foram capturadas). Os caminhos exibidos são fictícios (`C:\Users\You\…`).</sub>
@@ -163,7 +168,7 @@ A pergunta **Sair …?** (exibida quando **Perguntar antes de sair** está ativa
   ```
 
 - **SHA-256 and VirusTotal:** cada release lista o SHA-256 de cada arquivo e faz link para a varredura do VirusTotal (cerca de 70 motores de antivírus).
-- **No log server:** o app não possui um endereço para enviar logs ou relatórios. Sua própria lista de erros permanece neste computador (Configurações → Logs).
+- **Sem servidor de registros:** o app não possui um endereço para enviar logs ou relatórios. Sua própria lista de erros permanece neste computador (Configurações → Logs).
 - **Build it yourself:** faça um fork do repositório e execute o workflow *Build apps*, ou no seu PC (Node.js 22):
 
   ```
@@ -198,7 +203,7 @@ com o app de cofre de chaves do seu desktop. As ferramentas estão em `~/.local/
 
 ## O que mudou
 
-Veja [CHANGELOG.md](CHANGELOG.md).
+Veja [CHANGELOG.md](CHANGELOG.md). No app: **Configurações → Sugerir uma ideia ou relatar um bug** (abre esta página; o app em si não envia nada).
 
 ## Licença
 

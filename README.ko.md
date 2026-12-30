@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > 이 페이지는 기계 번역되었으며 오류가 있을 수 있습니다. 영어 페이지가 기준입니다: [README.md](README.md)
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@
 - **비디오가 우선:** 컴퓨터에서 비디오는 가장자리에 맞춰 표시되며 버튼은 비디오 위에 겹쳐 있고, 미디어는 그 아래에 하나의 필름 스트립으로 표시됩니다(검색 상자 포함), 그 아래에 타임라인이 있습니다. 클립(또는 프로젝트)의 설정은 비디오 위에 열립니다. 좁은 창에서는 스택된 페이지 레이아웃을 유지합니다.
 - **편집:** 비디오, 사진, 소리 추가(또는 드롭), 타임라인의 행에 배치, 분할, 트리밍, 이동, 페이드, 클립의 크기, 위치, 색상, 속도 변경, 제목 및 색상 배경 추가, 보이스오버 녹음, 그리고 모든 작업에 대해 실행 취소 / 다시 실행. 프로젝트는 사용자가 원하는 위치에 `.agedit` 파일로 저장됩니다.
 - **전환 및 효과:** Dissolve, Dip to black, 오른쪽 또는 왼쪽에서 Slide in; **Blur an area**(얼굴, 이름, 번호판), **Green screen**, 짧은 클립용 **Backwards**. 미리보기와 내보내기는 동일한 작업을 수행합니다.
+- **자르기**(분할 옆, 또는 **R**): 화면에서 남길 부분을 그리거나 모양을 고르세요. 누군가를 따라가도록 그 부분이 클립 동안 시작 위치에서 끝 위치로 움직일 수도 있습니다.
+- **여러 프로젝트를 동시에**: 위쪽 막대에서 프로젝트마다 자기 탭이 있습니다(**Ctrl+T**로 열기, 최대 12개). 실행 취소와 미리보기도 따로입니다. 모든 내보내기는 하나의 대기열을 함께 씁니다.
 - **소리:** 볼륨은 클립 전체에서 변경될 수 있습니다; **Under other sound**는 다른 행에 소리가 있을 때 소리 클립의 볼륨을 6, 12 또는 18 dB 낮춥니다; **Remove silences**는 변경 전에 제거될 부분(빨간색으로 표시)을 보여주며, 시도해 볼 수 있는 세 가지 설정이 있습니다.
 - **내보내기:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF 또는 소리만(MP3, WAV, FLAC)으로, 사용자가 선택한 크기, 프레임률, 품질로 내보내거나 파일 크기로 축소할 수 있습니다. **Presets**(YouTube 1080p 및 4K, Discord 10 MB, Small file, GIF, Sound only, Master, 사용자 정의), 비디오의 한 프레임과 예상 파일 크기 표시. 내보내기는 큐에 추가되며 **ffmpeg**에 의해 사용자의 컴퓨터에서 생성됩니다(아래 참조: 앱이 설치하도록 도와주며, 그래픽 카드에 비디오 인코더가 있으면 이를 사용). 한 번의 내보내기에는 클립이 너무 많은 타임라인: 앱은 In과 Out을 사용하여 부분별로 내보내라고 안내합니다.
 - **✨ 편집 설명** (선택 사항, 기본 꺼짐: 설정 → AI/인터넷은 Off로 시작): 원하는 내용을 작성("0:10에서 0:15로 자르기", "끝에서 음악 페이드 아웃")하면 선택한 AI가 편집을 수행합니다; 실행 취소 한 번으로 모두 되돌릴 수 있습니다. 타임라인의 레이아웃(클립 이름, 보통 파일 이름, 시간 및 설정)만 전송되며, 비디오나 소리는 절대 전송되지 않습니다. 응답 주체는 사용자가 선택합니다: **Claude**(사용자 자신의 키, `api.anthropic.com`), **OpenRouter**(사용자 자신의 키, `openrouter.ai`; 무료 모델은 전송된 내용을 저장할 수 있는 제공업체에서 실행되며, 카드에 명시됨), **Other service**(입력하는 OpenAI 호환 주소 및 키) 또는 **On this PC**(`127.0.0.1:11434`의 Ollama: 아무것도 컴퓨터를 벗어나지 않음). 여러 개를 선택하면 각 ✨가 이번에는 누가 응답할지 묻습니다.
@@ -38,6 +42,7 @@
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="편집"></a><br><b>편집</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="설정 (모두 꺼짐)"></a><br><b>설정 (모두 꺼짐)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="자르기"></a><br><b>자르기</b></td></tr>
 </table>
 
 <sub>스크린샷은 이 코드로 제작된 앱 자체의 인터페이스입니다(이름 옆의 작은 *Web* 라벨은 캡처가 수행된 미리보기 모드입니다). 표시된 경로는 가상의 것입니다(`C:\Users\You\…`).</sub>
@@ -164,7 +169,7 @@ ffmpeg가 준비될 때까지, 앱은 그렇게 표시합니다(파일 추가와
 
 ## 변경 사항
 
-[CHANGELOG.md](CHANGELOG.md)를 참조하세요.
+[CHANGELOG.md](CHANGELOG.md)를 참조하세요. 앱에서는 **설정 → 아이디어 제안 또는 버그 신고** (이 페이지가 열리며, 앱 자체는 아무것도 보내지 않습니다).
 
 ## 라이선스
 

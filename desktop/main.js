@@ -30,6 +30,7 @@ const EXE_NAME = process.platform === "linux" ? "aGoldenEditor.AppImage" : "aGol
 
 let exeAssetUrl = null;
 let win = null;
+const TABS = require("./tabs");          // several projects open at once: a page per tab
 
 // A project file opened from Windows (double-click, "Open with"): the path is among the launch arguments.
 const projectArg = (argv) => (argv || []).slice(1).find((a) => /\.agedit$/i.test(a) && fs.existsSync(a)) || "";
@@ -38,24 +39,27 @@ if (!require("./single").claim(app, "aGoldenEditor", { quiet: !!projectArg(proce
 app.on("second-instance", (_e, argv) => {
   if (!win) return;
   if (win.isMinimized()) win.restore(); win.show(); win.focus();      // also brings it back from the tray
-  const f = projectArg(argv); if (f) win.webContents.send("ed-open-file", f);
+  const f = projectArg(argv); if (f) TABS.openFile(f);
 });
 
+// every tab's page
+function guardPage(wc) {
+  wc.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  // The app never leaves its own page: a dropped file or a link must not replace it
+  wc.on("will-navigate", (e, url) => { if (String(url).split("#")[0] === String(wc.getURL()).split("#")[0]) return;      // the page reloading itself (a new language): allowed
+    e.preventDefault();
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+  });
+}
 function createWindow() {
-  win = new BrowserWindow({
+  win = new BrowserWindow({ ...require("./frame").opts(),
     width: 1500, height: 940, minWidth: 720, minHeight: 520, title: APP, autoHideMenuBar: true, backgroundColor: "#14161a",
     icon: path.join(__dirname, "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   try { win.removeMenu(); } catch (e) {}          // no menu bar at all: Alt (used with the mouse on the timeline) never makes one flash
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
-  // The app never leaves its own page: a dropped file or a link must not replace it
-  win.webContents.on("will-navigate", (e, url) => { if (String(url).split("#")[0] === String(win.webContents.getURL()).split("#")[0]) return;      // the page reloading itself (a new language): allowed
-    e.preventDefault();
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
-  });
+  TABS.attach(win, { app, preload: path.join(__dirname, "preload.js"), page: path.join(__dirname, "web", "index.html"), file: projectArg(process.argv), names: require("./editor").keepsRecent, onPage: guardPage });      // "file": started by opening a project file
   win.loadFile(path.join(__dirname, "web", "index.html"));
-  win.webContents.once("did-finish-load", () => { const f = projectArg(process.argv); if (f) setTimeout(() => win.webContents.send("ed-open-file", f), 600); });      // started by opening a project file
   require("./tray").attach(win, { name: "aGoldenEditor", ui: {"row": "toggle", "spots": [["#winCard", "append"]]} });   // the "Minimize to the system tray" switch
   require("./editor").guard(win);
 }
@@ -80,7 +84,7 @@ ipcMain.handle("update-check", async () => {
   const current = app.getVersion(), page = RELEASES;
   // the newest version from where the release page's address points (not counted against GitHub's hourly limit)
   try {
-    const res = await fetch(page, { redirect: "manual", headers: { "User-Agent": APP } });
+    const res = await fetch(page, { redirect: "manual", headers: { "User-Agent": "aGoldenEditor" } });
     if (res.status === 429) return { ok: false, error: "rate-limit", reset: Math.floor(Date.now() / 1000) + (Number(res.headers.get("retry-after")) || 3600), current };
     const loc = res.headers.get("location") || "", v = /\/releases\/tag\/v?([^/?#]+)$/.exec(loc);
     if (!v) return { ok: false, error: res.status === 404 || /\/releases\/?$/.test(loc) ? "http-404" : "http-" + res.status, current };
@@ -94,7 +98,7 @@ ipcMain.handle("update-install", async (e) => {
   if (!target) return { ok: false, error: "not-portable" };
   if (!exeAssetUrl) return { ok: false, error: "no-asset" };
   try {
-    let res = await fetch(exeAssetUrl, { headers: { "User-Agent": APP }, redirect: "manual" });          // the plain download link: no key, not counted
+    let res = await fetch(exeAssetUrl, { headers: { "User-Agent": "aGoldenEditor" }, redirect: "manual" });          // the plain download link: no key, not counted
     if (res.status >= 300 && res.status < 400) res = await fetch(res.headers.get("location"));
     if (!res.ok) return { ok: false, error: "http-" + res.status };
     const total = Number(res.headers.get("content-length")) || 0;
@@ -129,9 +133,10 @@ ipcMain.handle("update-install", async (e) => {
 
 // the microphone, for recording a voice-over: allowed for the app's own page only, nothing else is
 app.whenReady().then(() => {
-  const ses = require("electron").session.defaultSession, own = (wc) => !!wc && !!win && wc.id === win.webContents.id;
+  const ses = require("electron").session.defaultSession, own = (wc) => !!wc && !!TABS.of(wc);
   ses.setPermissionRequestHandler((wc, perm, cb, details) => cb(own(wc) && perm === "media" && !((details && details.mediaTypes) || []).includes("video")));
   ses.setPermissionCheckHandler((wc, perm) => own(wc) && perm === "media");
 });
 app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());
+app.on("will-quit", () => TABS.end());

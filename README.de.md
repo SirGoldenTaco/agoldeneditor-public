@@ -1,5 +1,7 @@
-<!-- source-sha256: 2b75731d7257713bac2b32b749bb10deac188f55d3f254bc7b0a04520ababf31 -->
+<!-- source-sha256: ff799a16a81ad660de3dafcbeb02dd51c2b829343f9622688b8663d67726371f -->
 > Diese Seite wurde maschinell übersetzt und kann Fehler enthalten. Maßgeblich ist die englische Seite: [README.md](README.md).
+
+<p align="center"><img src="docs/screenshots/banner.png" alt="aGoldenEditor" width="100%"></p>
 
 # aGoldenEditor
 
@@ -8,6 +10,8 @@ Ein Videoeditor mit Timeline und Exportwarteschlange. Für Windows und Linux.
 - **Zuerst das Video:** Auf einem Computer ist das Video randlos mit den Schaltflächen darüber, deine Medien sind darunter ein Filmstreifen (mit einer Suchbox), dann die Zeitleiste; die Einstellungen eines Clips (oder des Projekts) öffnen sich über dem Video. Ein schmales Fenster behält die gestapelte Seite bei.
 - **Bearbeiten:** Füge Videos, Bilder und Ton hinzu (oder ziehe sie hinein), ordne sie in Zeilen der Zeitleiste an, teile, kürze, verschiebe, blende ein/aus, ändere Größe, Position, Farbe und Geschwindigkeit eines Clips, füge Titel und farbige Hintergründe hinzu, nimm einen Voice-Over auf und rufe alles über Rückgängig / Wiederherstellen zurück. Projekte werden als `.agedit`-Dateien gespeichert, wo du es wählst.
 - **Übergänge und Effekte:** Dissolve, Dip to black, Slide in from the right oder the left; **Bereich unscharf machen** (ein Gesicht, ein Name, ein Kennzeichen), **Green screen** und **Backwards** für kurze Clips. Die Vorschau und der Export machen dasselbe.
+- **Zuschneiden** (neben Aufteilen oder **R**): den Teil des Bildes zeichnen, der bleiben soll, oder eine Form wählen. Dieser Teil kann sich im Clip auch von einer Startstelle zu einer Endstelle bewegen, um jemandem zu folgen.
+- **Mehrere Projekte gleichzeitig**, jedes in einem eigenen Tab in der oberen Leiste (**Strg+T** öffnet einen, bis zu zwölf), mit eigenem Rückgängig und eigener Vorschau. Alle Exporte teilen sich eine Warteschlange.
 - **Ton:** Die Lautstärke kann sich über einen Clip hinweg ändern; **Unter anderem Ton** senkt einen Tonclip um 6, 12 oder 18 dB, während eine andere Zeile Ton hat; **Stille entfernen** zeigt an, was entfernt würde (in Rot), mit drei Einstellungen zum Ausprobieren, bevor sich etwas ändert.
 - **Exportieren:** MP4 (H.264, H.265, AV1), MKV, WebM, MOV (ProRes), GIF oder nur Ton (MP3, WAV, FLAC), in der Größe, dem Bilderraten und der Qualität, die du wählst, oder herunter auf eine Dateigröße. **Presets** (YouTube 1080p und 4K, Discord 10 MB, Small file, GIF, Sound only, Master und deine eigenen), ein Frame deines Videos und ungefähr, wie groß die Datei sein wird. Exporte gehen in eine Warteschlange und werden auf deinem Computer von **ffmpeg** erstellt (siehe unten: die App hilft dir, es zu bekommen; sie verwendet den Video-Encoder deiner Grafikkarte, wenn es einen gibt). Eine Zeitleiste mit zu vielen Clips für einen Export: Die App sagt, sie in Teilen mit In und Out zu exportieren.
 - **✨ Eine Bearbeitung beschreiben** (optional, aus: Einstellungen → AI/Internet startet auf Aus): Schreibe, was du willst („cut 0:10 to 0:15“, „fade out the music at the end“), und die KI, die du gewählt hast, macht die Bearbeitungen; ein Rückgängig nimmt sie alle zurück. Nur das Layout der Zeitleiste wird gesendet (Clip-Namen, normalerweise die Dateinamen, Zeiten und Einstellungen), nie dein Video oder Ton. Wer antwortet, ist deine Wahl: **Claude** (dein eigener Schlüssel, `api.anthropic.com`), **OpenRouter** (dein eigener Schlüssel, `openrouter.ai`; kostenlose Modelle werden von Anbietern ausgeführt, die das Gesendete möglicherweise aufbewahren, und die Karte sagt das), **Other service** (jede OpenAI-kompatible Adresse und jeder Schlüssel, den du eingibst) oder **On this PC** (Ollama bei `127.0.0.1:11434`: nichts verlässt deinen Computer). Häkele mehrere an, und jeder ✨ fragt, welcher diesmal antwortet.
@@ -38,6 +42,7 @@ Die App öffnet sich in der Sprache Ihres Geräts, sofern diese verfügbar ist, 
 
 <table>
 <tr><td align="center" valign="top"><a href="docs/screenshots/editor-edit-dark.png"><img src="docs/screenshots/editor-edit-dark.png" width="420" alt="Bearbeiten"></a><br><b>Bearbeiten</b></td><td align="center" valign="top"><a href="docs/screenshots/editor-settings-dark.png"><img src="docs/screenshots/editor-settings-dark.png" width="420" alt="Einstellungen (alle deaktiviert)"></a><br><b>Einstellungen (alle deaktiviert)</b></td></tr>
+<tr><td align="center" valign="top"><a href="docs/screenshots/editor-crop-dark.png"><img src="docs/screenshots/editor-crop-dark.png" width="420" alt="Zuschneiden"></a><br><b>Zuschneiden</b></td></tr>
 </table>
 
 <sub>Die Screenshots zeigen die eigene Oberfläche der App, erstellt aus diesem Code (das kleine *Web*-Label neben ihrem Namen ist der Vorschau-Modus, in dem sie aufgenommen wurden). Die angezeigten Pfade sind erfunden (`C:\Users\You\…`).</sub>
@@ -185,7 +190,7 @@ Die **Beenden …?**-Frage (wird angezeigt, wenn **Vor dem Beenden fragen** akti
 
 ## Was sich geändert hat
 
-Siehe [CHANGELOG.md](CHANGELOG.md).
+Siehe [CHANGELOG.md](CHANGELOG.md). In der App: **Einstellungen → Idee vorschlagen oder Fehler melden** (öffnet diese Seite; die App selbst sendet nichts).
 
 ## Lizenz
 
